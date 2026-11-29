@@ -12,16 +12,10 @@ export const TOTAL_REQUIRED_CREDITS = 130;
 
 // ---------- 학점 평균 ----------
 // 전공과목·교직과목 평균이 각각 기준 이상이어야 한다. (출처: 학과 학사정보 "무시험검정 합격기준")
-// 학생은 4.5점 만점 또는 100점 만점 중 성적표에 있는 쪽으로 입력한다. min45 / min100은 같은 기준의 두 표기이다.
+// 성적표를 보고 학생이 "기준을 만족한다"고 직접 체크한다. (4.5점 만점과 100점 만점 기준을 함께 안내)
 export const gradeAverageRules = [
-  { id: "major", label: "전공과목 평균", min45: 2.5, min100: 75 }, // 75점(C+)
-  { id: "teaching", label: "교직과목 평균", min45: 3.0, min100: 80 }, // 80점(B)
-];
-
-// 입력할 수 있는 만점 기준
-export const gradeScales = [
-  { value: "4.5", label: "4.5점 만점", max: 4.5, step: 0.01 },
-  { value: "100", label: "100점 만점", max: 100, step: 0.1 },
+  { id: "major", label: "전공과목 평균", standard: "2.5(75점) 이상" }, // 75점(C+)
+  { id: "teaching", label: "교직과목 평균", standard: "3.0(80점) 이상" }, // 80점(B)
 ];
 
 // ---------- 전공기초 (9학점) ----------

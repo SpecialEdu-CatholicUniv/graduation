@@ -51,7 +51,7 @@ export function evaluateGraduation(state) {
     {
       id: "totalCredits",
       title: "총 이수학점 및 학점평균",
-      // 총 학점 130학점 이상 + 전공 평균 + 교직 평균이 모두 기준 이상이어야 이수
+      // 총 학점 130학점 이상 + 전공 평균·교직 평균이 기준을 만족한다고 체크해야 이수
       completed: state.totalCredits >= TOTAL_REQUIRED_CREDITS && grades.every((grade) => grade.completed),
       detail: {
         earned: state.totalCredits,

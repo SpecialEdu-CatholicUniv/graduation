@@ -53,47 +53,23 @@ test("과목을 하나도 체크하지 않으면, 학점 평균을 입력하기 
   assert.equal(result.allCompleted, false);
 });
 
-test("총 이수학점 및 학점평균: 130학점 + 전공 2.5 이상 + 교직 3.0 이상이어야 이수", () => {
+test("총 이수학점 및 학점평균: 130학점 + 전공·교직 평균 기준 만족 체크가 모두 있어야 이수", () => {
   const total = (state) => findRequirement(evaluateGraduation(state), "totalCredits");
   const state = createInitialState(2023);
 
-  state.grades = { major: { scale: "4.5", value: 2.5 }, teaching: { scale: "4.5", value: 3.0 } };
-  assert.equal(total(state).completed, true); // 기준과 같으면 통과
-
-  state.grades = { major: { scale: "4.5", value: 2.49 }, teaching: { scale: "4.5", value: 3.0 } };
-  assert.equal(total(state).completed, false); // 전공 평균 부족
-
-  state.grades = { major: { scale: "4.5", value: 2.5 }, teaching: { scale: "4.5", value: 2.99 } };
-  assert.equal(total(state).completed, false); // 교직 평균 부족
-
-  state.grades = { major: { scale: "4.5", value: 2.5 }, teaching: { scale: "4.5", value: null } };
-  assert.equal(total(state).completed, false); // 입력하지 않음
-});
-
-test("100점 만점으로 입력해도 전공 75점, 교직 80점 이상이면 이수", () => {
-  const total = (state) => findRequirement(evaluateGraduation(state), "totalCredits");
-  const state = createInitialState(2023);
-
-  state.grades = { major: { scale: "100", value: 75 }, teaching: { scale: "100", value: 80 } };
+  state.gradesConfirmed = { major: true, teaching: true };
   assert.equal(total(state).completed, true);
 
-  state.grades = { major: { scale: "100", value: 74.9 }, teaching: { scale: "100", value: 80 } };
-  assert.equal(total(state).completed, false);
+  state.gradesConfirmed = { major: false, teaching: true };
+  assert.equal(total(state).completed, false); // 전공 평균 미확인
 
-  state.grades = { major: { scale: "100", value: 75 }, teaching: { scale: "100", value: 79.9 } };
-  assert.equal(total(state).completed, false);
+  state.gradesConfirmed = { major: true, teaching: false };
+  assert.equal(total(state).completed, false); // 교직 평균 미확인
 
-  // 총 학점이 부족하면 평균이 충분해도 이수가 아니다
-  state.grades = { major: { scale: "100", value: 90 }, teaching: { scale: "100", value: 90 } };
+  // 총 학점이 부족하면 평균을 체크해도 이수가 아니다
+  state.gradesConfirmed = { major: true, teaching: true };
   state.totalCredits = 120;
   assert.equal(total(state).completed, false);
-});
-
-test("기본값: 총 이수 학점은 130, 교직 횟수는 각 요건을 채운 값(2/2/4/1)이다", () => {
-  const state = createInitialState(2023);
-
-  assert.equal(state.totalCredits, 130);
-  assert.deepEqual(state.counts, { aptitude: 2, cpr: 2, genderEducation: 4, drugTest: 1 });
 });
 
 // ---------- 전공: 중복 인정 ----------

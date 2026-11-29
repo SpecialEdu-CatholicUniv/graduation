@@ -8,7 +8,7 @@ import { countRequirements, majorBasic } from "../rules/requirements.js";
 import { getBasicLiberalCourses } from "./liberalArts.js";
 import { isBasicCourse } from "./major.js";
 import { getTrack, isCourseAvailableForTrack, sumCredits } from "./utils.js";
-import { evaluateGradeAverages, formatGrade } from "./grades.js";
+import { evaluateGradeAverages } from "./grades.js";
 
 // 영역 안에서의 분류 이름
 const MAJOR_GROUP_LABELS = {
@@ -147,7 +147,7 @@ export function buildCourseOverview(state, result) {
     summary: "",
     items: [
       { name: "총 이수 학점", detail: `${state.totalCredits}학점`, credits: 0 },
-      ...evaluateGradeAverages(state).map((grade) => ({ name: grade.label, detail: formatGrade(grade), credits: 0 })),
+      ...evaluateGradeAverages(state).map((grade) => ({ name: grade.label, detail: grade.completed ? `${grade.standard} 충족` : "미확인", credits: 0 })),
       { name: "졸업 인증", detail: state.certificationPassed ? "통과" : "아직 통과하지 않음", credits: 0 },
     ],
   });

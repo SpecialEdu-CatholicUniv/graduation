@@ -1,30 +1,17 @@
 import RequirementPage from "../RequirementPage.jsx";
-import { TOTAL_REQUIRED_CREDITS, gradeAverageRules, gradeScales } from "../../rules/requirements.js";
-import { formatGradeMinimum, formatMinimum, getGradeScale } from "../../logic/grades.js";
+import { TOTAL_REQUIRED_CREDITS } from "../../rules/requirements.js";
 
-// 요건 1: 총 이수학점 및 학점평균 입력 화면.
-// 학교 포털의 성적 조회 화면에서 "취득 학점 합계"와 전공·교직과목 평균을 확인해 입력한다.
+// 요건 1: 총 이수학점 및 학점평균 화면.
+// - 총 이수 학점: 학교 포털의 성적 조회 화면에서 "취득 학점 합계"를 확인해 입력한다.
+// - 전공·교직과목 평균: 성적표를 보고 기준(전공 2.5/75점, 교직 3.0/80점 이상)을 만족하는지 체크한다.
 // - requirement: 이 요건의 판정 결과 (detail.grades 에 전공·교직 평균 판정이 들어 있다)
 // - state, onChange: 학생 입력 상태와 변경 함수
 export default function TotalCreditsPage({ requirement, state, onChange, onBack }) {
   const { grades } = requirement.detail;
 
-  // 전공 또는 교직 평균 입력의 일부(만점 기준, 점수)를 바꾼다.
-  function updateGrade(id, patch) {
-    onChange({ grades: { ...state.grades, [id]: { ...state.grades[id], ...patch } } });
-  }
-
-  // 만점 기준을 바꾼다. 점수의 범위가 달라지므로 입력한 점수는 지운다.
-  function changeScale(id, scale) {
-    updateGrade(id, { scale, value: null });
-  }
-
-  // 점수를 바꾼다. 비우면 "입력 전"(null), 만점을 넘으면 만점으로 맞춘다.
-  function changeValue(id, scale, text) {
-    if (text === "") return updateGrade(id, { value: null });
-    const number = Number(text);
-    if (Number.isNaN(number)) return;
-    updateGrade(id, { value: Math.min(getGradeScale(scale).max, Math.max(0, number)) });
+  // 전공 또는 교직 평균 체크를 바꾼다.
+  function changeConfirmed(id, checked) {
+    onChange({ gradesConfirmed: { ...state.gradesConfirmed, [id]: checked } });
   }
 
   return (
@@ -56,57 +43,24 @@ export default function TotalCreditsPage({ requirement, state, onChange, onBack 
         </p>
       </section>
 
-      {/* 전공·교직 평균: 같은 모양의 카드를 두 번 보여준다 */}
-      {gradeAverageRules.map((rule) => {
-        const entry = state.grades[rule.id];
-        const grade = grades.find((item) => item.id === rule.id);
-        const scale = getGradeScale(entry.scale);
-
-        return (
-          <section key={rule.id} className={`card ${grade.completed ? "area-done" : "area-todo"}`}>
-            <div className="section-head">
-              <h2>{rule.label}</h2>
-              <span className={`status ${grade.completed ? "done" : "todo"}`}>
-                {grade.completed ? "✓ 충족" : grade.entered ? "기준 미달" : "입력 필요"}
-              </span>
-            </div>
-            <p className="help">기준: {formatGradeMinimum(rule)}이어야 해요. 성적표에 있는 만점 기준을 골라 입력하세요.</p>
-
-            <div className="chip-group">
-              {gradeScales.map((item) => (
-                <label key={item.value} className={`chip ${entry.scale === item.value ? "selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name={`grade-scale-${rule.id}`}
-                    checked={entry.scale === item.value}
-                    onChange={() => changeScale(rule.id, item.value)}
-                  />
-                  {item.label}
-                </label>
-              ))}
-            </div>
-
-            <label className="field">
-              <span>{rule.label} ({scale.max}점 만점)</span>
-              <input
-                className="input"
-                type="number"
-                min="0"
-                max={scale.max}
-                step={scale.step}
-                inputMode="decimal"
-                placeholder={`예: ${entry.scale === "100" ? "85.5" : "3.75"}`}
-                value={entry.value ?? ""}
-                onChange={(event) => changeValue(rule.id, entry.scale, event.target.value)}
-              />
-            </label>
-
-            <p className="result-line">
-              {grade.entered ? `${entry.value} / ${scale.max}점 만점` : "아직 입력하지 않았어요"} · 기준 {formatMinimum(grade.min, entry.scale)} 이상
-            </p>
-          </section>
-        );
-      })}
+      {/* 전공·교직 평균: 같은 모양의 카드를 두 번 보여준다. 만족하면 초록, 아니면 주황으로 눈에 띄게 한다 */}
+      {grades.map((grade) => (
+        <section key={grade.id} className={`card ${grade.completed ? "area-done" : "area-todo"}`}>
+          <div className="section-head">
+            <h2>{grade.label}</h2>
+            <span className={`status ${grade.completed ? "done" : "todo"}`}>{grade.completed ? "✓ 충족" : "확인 필요"}</span>
+          </div>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={grade.completed}
+              onChange={(event) => changeConfirmed(grade.id, event.target.checked)}
+            />
+            <span><strong>{grade.label} {grade.standard}을 만족합니다.</strong></span>
+          </label>
+          <p className="help">성적표의 {grade.label}이 기준 이상일 때만 체크하세요. (4.5점 만점 또는 100점 만점 성적표 모두 위 기준으로 확인)</p>
+        </section>
+      ))}
     </RequirementPage>
   );
 }
