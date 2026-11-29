@@ -36,6 +36,12 @@ export function createInitialState(admissionYear, trackId = "first-major") {
     // "중핵교양 요건을 모두 만족하였습니다" 체크. 체크하면 과목을 일일이 입력하지 않아도 중핵교양을 이수한 것으로 본다.
     coreLiberalAllConfirmed: false,
 
+    // 외국어 강의 이수 의무(2024학번부터): 중핵 글로벌·외국어 외에 이수한 외국어 강의(A·B형) 학점
+    foreignLanguageCredits: 0,
+
+    // 외국어 강의 이수 의무: 편입생·외국인 학생 면제이거나 해외 이수로 충족했는지
+    foreignLanguageExempt: false,
+
     // 기초교양: 과목 목록을 학생이 고친 경우 customCourses에 저장 (null이면 입학년도 기본 목록 사용)
     basicLiberal: {
       customCourses: null, // 예: [{ name: "인간학1", credits: 2 }, ...]

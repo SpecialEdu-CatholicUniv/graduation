@@ -5,7 +5,7 @@
 
 import { teachingCourses, teachingExclusiveGroups } from "../rules/courses.js";
 import { teaching, countRequirements } from "../rules/requirements.js";
-import { getTrack, isCourseAvailableForTrack, sumCredits } from "./utils.js";
+import { getTrack, isCourseAvailableForTrack, isCourseRequired, sumCredits } from "./utils.js";
 
 // 체크한 교직 과목 중 "둘 중 하나만 인정" 묶음(교직실무)에서 중복 체크된 것을 걸러낸다.
 // 묶음 안에서 가장 먼저 체크된 과목만 인정하고, 나머지는 conflicts에 담는다.
@@ -60,7 +60,7 @@ export function evaluateTeaching(state) {
 
   // 필수 교직 과목(특수교육학개론, 학교폭력예방 등) 중 아직 체크하지 않은 것
   const missingRequired = teachingCourses
-    .filter((course) => course.required && !state.checkedCourses[course.code])
+    .filter((course) => isCourseRequired(course, state.admissionYear) && !state.checkedCourses[course.code])
     .map((course) => course.name);
 
   const literacyCredits = sumCredits(literacy);

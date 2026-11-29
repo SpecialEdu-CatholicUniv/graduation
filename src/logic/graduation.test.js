@@ -231,16 +231,61 @@ test("중핵교양 2025학번: 18학점이어도 한 영역이 비어 있으면 
   assert.equal(findRequirement(evaluateGraduation(state), "coreLiberal").completed, false);
 });
 
-test("중핵교양 2024학번: 글로벌·외국어는 5학점 이상(실제 6학점)이어야 한다", () => {
-  const otherAreas = ["DESIGN", "인문·사회", "자연·과학", "휴먼·테크"];
+test("중핵교양 2024학번: DESIGN 6학점(I-DESIGN, Career-DESIGN) + 4개 영역 3학점씩 = 총 18학점", () => {
   const state = createInitialState(2024);
-  state.coreLiberalCourses = otherAreas.map((area) => ({ area, credits: 3 }));
+  const fourAreas = ["인문·사회", "자연·과학", "휴먼·테크", "글로벌·외국어"];
+  state.coreLiberalCourses = fourAreas.map((area) => ({ area, credits: 3 }));
 
-  state.coreLiberalCourses.push({ area: "글로벌·외국어", credits: 3 }); // 15학점, 외국어 3학점
+  state.coreLiberalCourses.push({ area: "DESIGN", name: "I-DESIGN", credits: 3 }); // DESIGN 3학점뿐 → 미완료
   assert.equal(findRequirement(evaluateGraduation(state), "coreLiberal").completed, false);
 
-  state.coreLiberalCourses.push({ area: "글로벌·외국어", credits: 3 }); // 18학점, 외국어 6학점
+  state.coreLiberalCourses.push({ area: "DESIGN", name: "Career-DESIGN", credits: 3 }); // DESIGN 6학점 → 18학점
   assert.equal(findRequirement(evaluateGraduation(state), "coreLiberal").completed, true);
+});
+
+test("기초교양 2021학번: 2022·2023학번과 같은 7과목 13학점이다", () => {
+  for (const year of [2021, 2022, 2023]) {
+    const basic = findRequirement(evaluateGraduation(createInitialState(year)), "basicLiberal").detail;
+    assert.equal(basic.requiredCredits, 13, `${year}학번`);
+    assert.ok(basic.missing.includes("키스톤디자인·인문창의"));
+    assert.ok(basic.missing.includes("키스톤디자인·창의설계"));
+  }
+});
+
+test("외국어 강의 이수 의무는 2024학번부터 있고, 2023학번 이전에는 요건이 없다", () => {
+  assert.equal(findRequirement(evaluateGraduation(createInitialState(2023)), "foreignLanguage"), undefined);
+  assert.ok(findRequirement(evaluateGraduation(createInitialState(2024)), "foreignLanguage"));
+});
+
+test("외국어 강의 2024학번: 5학점 이상, 중핵 글로벌·외국어 학점이 포함된다", () => {
+  const state = createInitialState(2024);
+  state.coreLiberalCourses = [{ area: "글로벌·외국어", credits: 3 }];
+  const before = findRequirement(evaluateGraduation(state), "foreignLanguage");
+  assert.equal(before.detail.earnedCredits, 3);
+  assert.equal(before.completed, false);
+
+  state.foreignLanguageCredits = 2; // 3 + 2 = 5학점
+  assert.equal(findRequirement(evaluateGraduation(state), "foreignLanguage").completed, true);
+});
+
+test("외국어 강의 2025학번 6학점, 2026학번은 중핵 글로벌 학점을 포함하지 않는다", () => {
+  const state2025 = createInitialState(2025);
+  state2025.coreLiberalCourses = [{ area: "글로벌·외국어", credits: 3 }];
+  state2025.foreignLanguageCredits = 3;
+  assert.equal(findRequirement(evaluateGraduation(state2025), "foreignLanguage").completed, true, "3 + 3 = 6학점");
+
+  const state2026 = createInitialState(2026);
+  state2026.coreLiberalCourses = [{ area: "글로벌·외국어", credits: 3 }];
+  state2026.foreignLanguageCredits = 3;
+  const result2026 = findRequirement(evaluateGraduation(state2026), "foreignLanguage");
+  assert.equal(result2026.detail.earnedCredits, 3, "중핵 글로벌 3학점은 세지 않는다");
+  assert.equal(result2026.completed, false);
+});
+
+test("외국어 강의: 면제(편입생·외국인 등)로 체크하면 이수로 본다", () => {
+  const state = createInitialState(2025);
+  state.foreignLanguageExempt = true;
+  assert.equal(findRequirement(evaluateGraduation(state), "foreignLanguage").completed, true);
 });
 
 test("기준이 등록되지 않은 새 학번(2030)은 가장 최근 기준(2026)으로 판정한다", () => {

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { loadSessionState, saveSessionState } from "./storage/sessionState.js";
 import { useStudentState } from "./hooks/useStudentState.js";
 import { useTheme } from "./hooks/useTheme.js";
 import { createInitialState } from "./logic/studentState.js";
@@ -10,6 +11,7 @@ import Dashboard from "./components/Dashboard.jsx";
 import TotalCreditsPage from "./components/pages/TotalCreditsPage.jsx";
 import BasicLiberalPage from "./components/pages/BasicLiberalPage.jsx";
 import CoreLiberalPage from "./components/pages/CoreLiberalPage.jsx";
+import ForeignLanguagePage from "./components/pages/ForeignLanguagePage.jsx";
 import MajorBasicPage from "./components/pages/MajorBasicPage.jsx";
 import SubjectAreaPage from "./components/pages/SubjectAreaPage.jsx";
 import SecondMajorPage from "./components/pages/SecondMajorPage.jsx";
@@ -23,6 +25,7 @@ const requirementPages = {
   totalCredits: TotalCreditsPage,
   basicLiberal: BasicLiberalPage,
   coreLiberal: CoreLiberalPage,
+  foreignLanguage: ForeignLanguagePage,
   majorBasic: MajorBasicPage,
   subjectArea: SubjectAreaPage,
   secondMajor: SecondMajorPage,
@@ -33,17 +36,25 @@ const requirementPages = {
 };
 
 // 앱 전체 흐름을 정한다. 위쪽의 상단 바는 모든 화면에서 똑같이 보이고, 아래 내용만 바뀐다.
-//   처음 열었다               → 안내 화면 (참고용 안내) → 입학년도·이수 유형 선택 화면
+//   링크로 새로 접속했다      → 항상 안내 화면 (이전 입력이 있으면 "이어서 하기"도 선택 가능)
+//   안내 화면을 읽었다        → 입학년도·이수 유형 선택 화면
 //   요건을 눌렀다             → 그 요건의 체크 화면
 //   그 외                     → 요건 현황 화면
+// 같은 탭에서 새로고침(F5)하면 보던 화면과 입력이 그대로 유지된다. (sessionState.js 참고)
 // 입학년도·이수 유형을 바꾸려면 상단의 "처음으로"를 눌러 입력을 모두 지우고 다시 시작한다.
 export default function App() {
   const { state, setState, saveFailed, reset } = useStudentState();
   const { theme, toggleTheme } = useTheme();
-  const [openRequirementId, setOpenRequirementId] = useState(null);
-  // 안내 화면을 읽고 넘어왔는지. 이미 저장된 입력이 있으면(다시 방문) 안내 화면을 건너뛴다.
-  // "처음으로"로 돌아왔을 때도 이미 읽었으므로 다시 보여주지 않는다.
-  const [hasReadIntro, setHasReadIntro] = useState(state !== null);
+
+  // 이 탭에서 안내 화면을 읽었는지, 어떤 요건 화면을 열어 뒀는지.
+  // 새 탭(링크 접속)이면 저장된 값이 없어서 안내 화면부터 시작하고, 새로고침이면 값이 남아 있어 그 화면을 유지한다.
+  const [hasReadIntro, setHasReadIntro] = useState(() => loadSessionState().introRead === true);
+  const [openRequirementId, setOpenRequirementId] = useState(() => loadSessionState().openRequirementId ?? null);
+
+  // 화면 상태가 바뀔 때마다 이 탭의 세션에 저장한다.
+  useEffect(() => {
+    saveSessionState({ introRead: hasReadIntro, openRequirementId });
+  }, [hasReadIntro, openRequirementId]);
 
   // 학생 입력이 바뀔 때만 졸업 요건을 다시 판정한다. (처음 시작 전에는 null)
   const result = useMemo(() => (state === null ? null : evaluateGraduation(state)), [state]);
@@ -56,7 +67,7 @@ export default function App() {
   // 처음으로 돌아간다. 입력한 정보가 모두 지워지므로, 경고를 보여주고 확인을 받은 뒤에만 지운다.
   function handleGoHome() {
     const confirmed = window.confirm(
-      "처음으로 돌아가면 입력한 정보가 모두 초기화됩니다.\n입학년도와 이수 유형도 다시 선택해야 해요.\n\n계속할까요?",
+      "처음으로 돌아가면 입력한 정보가 모두 초기화됩니다.\n입학연도와 이수 유형도 다시 선택해야 해요.\n\n계속할까요?",
     );
     if (!confirmed) return;
     setOpenRequirementId(null);
@@ -71,9 +82,19 @@ export default function App() {
 
   // 지금 보여줄 화면을 고른다.
   function renderScreen() {
-    // 처음 시작: 안내 화면을 먼저 보여준다.
-    if (state === null && !hasReadIntro) {
-      return <IntroScreen onStart={() => setHasReadIntro(true)} />;
+    // 링크로 새로 접속했으면 항상 안내 화면부터 보여준다.
+    // 이 브라우저에 저장된 이전 입력이 있으면 "이어서 하기"로 이어갈 수 있다.
+    if (!hasReadIntro) {
+      return (
+        <IntroScreen
+          savedState={state}
+          onStart={() => setHasReadIntro(true)}
+          onStartFresh={() => {
+            setState(null); // 저장된 입력은 새로 시작해서 값을 만들 때까지 지우지 않는다
+            setHasReadIntro(true);
+          }}
+        />
+      );
     }
 
     // 선택한 값으로 새 입력 상태를 만든다.
@@ -109,7 +130,7 @@ export default function App() {
 
   return (
     <>
-      <TopBar onHome={state === null ? null : handleGoHome} theme={theme} onToggleTheme={toggleTheme} />
+      <TopBar onHome={state === null || !hasReadIntro ? null : handleGoHome} theme={theme} onToggleTheme={toggleTheme} />
       {saveFailed && (
         <div className="warning-banner">
           이 브라우저에서는 자동 저장이 되지 않아요. 창을 닫으면 입력한 내용이 사라질 수 있습니다.

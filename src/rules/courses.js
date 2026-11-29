@@ -81,6 +81,7 @@ export const majorCourses = [
 //   theory    교직이론영역 (12학점 이상)
 //   practice  교육실습영역 (제1전공심화·부전공 2과목 4학점 / 복수전공 3과목 6학점)
 // required: 반드시 이수해야 하는 교직 필수 과목
+// requiredFromYear: 이 입학연도부터 필수가 되는 과목 (그 전 학번은 필수가 아님)
 // onlyTracks: 이 이수 유형(trackId)을 선택한 경우에만 보이고 인정되는 과목 (없으면 모든 유형)
 export const teachingCourses = [
   // --- 교직소양 ---
@@ -90,7 +91,8 @@ export const teachingCourses = [
   // 교직소양은 6학점만 채우면 되므로, 예전 2학점 과목을 이수한 학생도 체크할 수 있게 둘 다 둔다.
   { code: "04718", name: "교직실무(특수교육) (2학점)", credits: 2, term: "4-1", group: "literacy" }, // 이전 학번 이수자용
   { code: "07160", name: "교직실무(특수교육) (1학점)", credits: 1, term: "4-1", group: "literacy" }, // 현행
-  { code: "07161", name: "디지털교육", credits: 1, group: "literacy", required: true },
+  // 디지털교육은 2024학번부터 필수. 2023학번까지는 필수가 아니지만, 이수했다면 교직소양 학점으로는 인정된다.
+  { code: "07161", name: "디지털교육", credits: 1, group: "literacy", requiredFromYear: 2024 },
 
   // --- 교직이론 ---
   { code: "00127", name: "교육학개론", credits: 3, group: "theory" },

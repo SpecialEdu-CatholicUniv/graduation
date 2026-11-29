@@ -1,9 +1,14 @@
 import { GRADUATION_INFO_URL, departmentContact } from "../rules/requirements.js";
+import { getTrack } from "../logic/utils.js";
 
-// 맨 처음 보이는 안내 화면.
+// 링크로 접속하면 항상 맨 처음에 보이는 안내 화면.
 // 이 페이지가 참고용이라는 점과, 정확한 내용은 홈페이지·학과 조교에게 확인해야 한다는 점을 먼저 알린다.
-// - onStart: "확인했어요" 버튼을 눌렀을 때 (입학년도·이수 유형 선택 화면으로 이동)
-export default function IntroScreen({ onStart }) {
+// - savedState: 이 브라우저에 저장된 이전 입력 (없으면 null). 있으면 "이어서 하기" 버튼을 함께 보여준다.
+// - onStart: 시작(또는 이어서 하기) 버튼
+// - onStartFresh: 저장된 입력이 있을 때의 "새로 시작하기" 버튼
+export default function IntroScreen({ savedState, onStart, onStartFresh }) {
+  const savedLabel = savedState ? `${savedState.admissionYear}학번 · ${getTrack(savedState.trackId).label}` : "";
+
   return (
     <main className="screen">
       <header className="screen-header">
@@ -39,9 +44,16 @@ export default function IntroScreen({ onStart }) {
         </p>
       </section>
 
-      <div className="button-row">
-        <button className="button primary" onClick={onStart}>확인했어요, 시작하기</button>
-      </div>
+      {savedState ? (
+        <div className="button-row">
+          <button className="button secondary" onClick={onStartFresh}>새로 시작하기</button>
+          <button className="button primary" onClick={onStart}>이어서 하기 ({savedLabel})</button>
+        </div>
+      ) : (
+        <div className="button-row">
+          <button className="button primary" onClick={onStart}>확인했어요, 시작하기</button>
+        </div>
+      )}
     </main>
   );
 }

@@ -2,7 +2,7 @@
 // 교양·전공기초 요건 판정: 기초교양(2) · 중핵교양(3) · 전공기초(4)
 // ============================================================
 
-import { basicLiberalArts, coreLiberalArts, findRuleForYear } from "../rules/liberalArts.js";
+import { basicLiberalArts, coreLiberalArts, foreignLanguageRules, findRuleForYear } from "../rules/liberalArts.js";
 import { majorBasic } from "../rules/requirements.js";
 import { majorBasicRequiredCourse } from "../rules/courses.js";
 import { getTrack } from "./utils.js";
@@ -53,7 +53,7 @@ export function evaluateCoreLiberal(state) {
       .filter((course) => course.area === area.name)
       .reduce((sum, course) => sum + course.credits, 0);
 
-    return { name: area.name, minCredits: area.minCredits, earned, completed: earned >= area.minCredits };
+    return { name: area.name, minCredits: area.minCredits, note: area.note, earned, completed: earned >= area.minCredits };
   });
 
   // 목록에 없는 영역으로 입력된 과목은 합계에 포함하지 않는다.
@@ -65,6 +65,36 @@ export function evaluateCoreLiberal(state) {
     areas,
     earnedCredits,
     requiredCredits: rule.totalCredits,
+  };
+}
+
+// ===== 외국어 강의 이수 의무 (2024학번부터) =====
+
+// 외국어 강의 이수 의무를 판정한다.
+// 이수 학점 = (중핵교양 글로벌·외국어 영역에서 입력한 학점, 그 학번에서 포함해 주는 경우) + 학생이 입력한 그 외 외국어 강의 학점
+// 편입생·외국인 학생 면제(또는 해외 이수로 충족)라고 체크했다면 학점과 상관없이 이수로 본다.
+// 이 의무가 없는 학번(2023학번 이전)이면 null을 돌려준다.
+export function evaluateForeignLanguage(state) {
+  const rule = findRuleForYear(foreignLanguageRules, state.admissionYear);
+  if (!rule) return null;
+
+  const coreGlobalCredits = rule.countsCoreGlobal
+    ? state.coreLiberalCourses
+        .filter((course) => course.area === "글로벌·외국어")
+        .reduce((sum, course) => sum + course.credits, 0)
+    : 0;
+  const extraCredits = state.foreignLanguageCredits ?? 0;
+  const exempt = state.foreignLanguageExempt === true;
+  const earnedCredits = coreGlobalCredits + extraCredits;
+
+  return {
+    completed: exempt || earnedCredits >= rule.requiredCredits,
+    requiredCredits: rule.requiredCredits,
+    countsCoreGlobal: rule.countsCoreGlobal,
+    coreGlobalCredits,
+    extraCredits,
+    exempt,
+    earnedCredits,
   };
 }
 

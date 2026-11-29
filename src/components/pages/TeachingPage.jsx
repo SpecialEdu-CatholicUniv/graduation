@@ -4,7 +4,7 @@ import StatusLine from "../StatusLine.jsx";
 import { setCourseChecked, isChecked } from "../courseHelpers.js";
 import { teachingCourses, teachingExclusiveGroups } from "../../rules/courses.js";
 import { teaching, countRequirements } from "../../rules/requirements.js";
-import { isCourseAvailableForTrack } from "../../logic/utils.js";
+import { isCourseAvailableForTrack, isCourseRequired } from "../../logic/utils.js";
 
 // 요건 8: 교직과정 화면.
 // 교직소양 6학점 + 교직이론 12학점 + 교육실습 + 횟수 요건(적성검사·심폐소생술 등)을 확인한다.
@@ -61,7 +61,7 @@ export default function TeachingPage({ requirement, state, onChange, onBack }) {
               .map((course) => (
                 <li key={course.code}>
                   <CourseCheckRow
-                    course={course}
+                    course={{ ...course, required: isCourseRequired(course, state.admissionYear) }}
                     checked={isChecked(state, course.code)}
                     onToggle={(value) => setCourseChecked(state, onChange, course.code, value)}
                     disabled={isBlockedByExclusiveCourse(course.code)}

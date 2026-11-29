@@ -87,7 +87,7 @@ export default function BasicLiberalPage({ requirement, state, onChange, onBack 
 
   // 입학년도 기본 목록으로 되돌린다.
   function resetToDefault() {
-    if (!window.confirm("직접 수정한 목록이 사라지고 입학년도 기본 목록으로 돌아갑니다. 계속할까요?")) return;
+    if (!window.confirm("직접 수정한 목록이 사라지고 입학연도 기본 목록으로 돌아갑니다. 계속할까요?")) return;
     updateBasicLiberal({ customCourses: null, checked: {} });
     setIsEditing(false);
   }

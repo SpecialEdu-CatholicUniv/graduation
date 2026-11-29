@@ -1,29 +1,23 @@
 // ============================================================
 // 교양 데이터 (기초교양 · 중핵교양) — 입학년도별
 // ------------------------------------------------------------
-// 출처: 기존 zip 프로젝트의 BasicLiberalArtsRequired.json / CoreLiberalArtsRequired.json
+// 출처: 학과에서 확인한 학번별 교양 이수 기준 (학교 교양 이수 안내)
 //
 // 기초교양은 학번마다 조금씩 다르므로 아래 목록은 "기본값"이다.
-// 화면(5단계)에서는 학생이 과목을 추가·삭제·학점 수정할 수 있게 만들어, 실제 본인 기준에 맞춘다.
+// 화면에서는 학생이 과목을 추가·삭제·학점 수정할 수 있게 만들어, 실제 본인 기준에 맞춘다.
 // ============================================================
 
 // ---------- 기초교양: 필수 과목 목록 ----------
-const basic2021 = [
+// 2021~2023학번은 과목 구성이 같다. (키스톤디자인 2과목 2학점씩 + 나머지 = 13학점)
+const basic2021to2023 = [
   { name: "인간학1", credits: 2, term: "1-1" },
-  { name: "키스톤디자인탐구소통", credits: 2, term: "1-1" },
+  { name: "키스톤디자인·인문창의", credits: 2, term: "1-1" },
   { name: "생애진로와커리어디자인", credits: 1, term: "1-1" },
   { name: "인간학2", credits: 2, term: "1-2" },
-  { name: "키스톤디자인창의설계", credits: 2, term: "1-2" },
+  { name: "키스톤디자인·창의설계", credits: 2, term: "1-2" },
   { name: "그리스도교사상과문화", credits: 2, term: "2-2" },
   { name: "사랑나누기", credits: 2, term: "3-1" },
 ];
-
-// 2022·2023학번: 키스톤디자인탐구소통 → 키스톤디자인인문창의 로 변경
-const basic2022to2023 = basic2021.map((course) =>
-  course.name === "키스톤디자인탐구소통"
-    ? { ...course, name: "키스톤디자인인문창의" }
-    : course,
-);
 
 // 2024학번 이후: 키스톤디자인이 3학점 1과목으로 통합
 const basic2024later = [
@@ -36,9 +30,9 @@ const basic2024later = [
 
 // 입학년도 → { totalCredits: 기초교양 총 학점, courses: 필수 과목 }
 export const basicLiberalArts = {
-  2021: { totalCredits: 13, courses: basic2021 },
-  2022: { totalCredits: 13, courses: basic2022to2023 },
-  2023: { totalCredits: 13, courses: basic2022to2023 },
+  2021: { totalCredits: 13, courses: basic2021to2023 },
+  2022: { totalCredits: 13, courses: basic2021to2023 },
+  2023: { totalCredits: 13, courses: basic2021to2023 },
   2024: { totalCredits: 11, courses: basic2024later },
   2025: { totalCredits: 11, courses: basic2024later },
   2026: { totalCredits: 11, courses: basic2024later },
@@ -51,19 +45,21 @@ export const basicLiberalArts = {
 export const CORE_COURSE_CREDITS = 3;
 
 // 영역 하나의 이수 기준을 만든다. 기본 최소 학점은 3학점(1과목).
-const area = (name, minCredits = CORE_COURSE_CREDITS) => ({ name, minCredits });
+// note는 화면에서 영역 이름 옆에 보여줄 안내 (선택)
+const area = (name, minCredits = CORE_COURSE_CREDITS, note = "") => ({ name, minCredits, note });
 
 const coreAreas2020to2021 = [area("인문·사회"), area("자연·과학"), area("문화·예술"), area("휴먼·테크")];
 const coreAreas2022to2023 = [...coreAreas2020to2021, area("글로벌·외국어")];
 
-// 2024학번만 글로벌·외국어를 5학점 이상 이수해야 한다.
-// 과목이 3학점 단위라서 실제로는 2과목(6학점)을 이수하게 된다. (다른 학번은 해당 없음)
+// 2024학번: DESIGN 영역의 I-DESIGN, Career-DESIGN 2과목(6학점)이 필수이고,
+// 그 외 4개 영역(인문·사회, 자연·과학, 휴먼·테크, 글로벌·외국어)에서 3학점씩 이수해 총 18학점이다.
+// (외국어 강의 이수 의무는 아래 foreignLanguageRules 에서 따로 다룬다.)
 const coreAreas2024 = [
-  area("DESIGN"),
+  area("DESIGN", 6, "I-DESIGN, Career-DESIGN 필수"),
   area("인문·사회"),
   area("자연·과학"),
   area("휴먼·테크"),
-  area("글로벌·외국어", 5),
+  area("글로벌·외국어"),
 ];
 
 // 2025·2026학번: 4개 영역에서 1과목(3학점) 이상씩 이수하고, 총 18학점을 채운다.
@@ -84,6 +80,18 @@ export const coreLiberalArts = {
   2024: { totalCredits: 18, areas: coreAreas2024 },
   2025: { totalCredits: 18, areas: coreAreas2025later },
   2026: { totalCredits: 18, areas: coreAreas2025later },
+};
+
+// ---------- 외국어 강의 이수 의무 (2024학번부터) ----------
+// 교양(기초·중핵·자유선택)과 전공기초 교과목 중 "외국어 강의 A형·B형"으로 지정된 과목을 일정 학점 이상 이수해야 한다.
+// 이수하지 않으면 수료·졸업이 불가능하다. 편입생·외국인 학생은 면제이고, 해외 이수 학점도 인정된다.
+//   requiredCredits  이수해야 하는 최소 학점
+//   countsCoreGlobal true면 중핵교양 글로벌·외국어 영역의 학점을 이 학점에 포함해서 센다
+// ⚠ 2026학번은 안내문에 "중핵 글로벌·영어 3학점 포함" 문구가 없어서 포함하지 않는 것으로 두었다. (학과 확인 필요)
+export const foreignLanguageRules = {
+  2024: { requiredCredits: 5, countsCoreGlobal: true },
+  2025: { requiredCredits: 6, countsCoreGlobal: true }, // 특수교육과는 6학점
+  2026: { requiredCredits: 6, countsCoreGlobal: false }, // 특수교육과는 6학점
 };
 
 // ---------- 입학년도 ----------

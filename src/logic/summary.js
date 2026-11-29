@@ -18,6 +18,10 @@ export function summarizeRequirement(requirement) {
       if (detail.allConfirmed) return "요건을 모두 만족했다고 체크함";
       return `${detail.earnedCredits} / ${detail.requiredCredits}학점`;
 
+    case "foreignLanguage":
+      if (detail.exempt) return "면제 또는 해외 이수로 충족";
+      return `${detail.earnedCredits} / ${detail.requiredCredits}학점`;
+
     case "majorBasic": {
       const slotText = detail.slots.map((slot) => `${slot.label} ${slot.completed ? "이수" : "미이수"}`);
       const requiredText = detail.requiredCourseChecked ? "필수 과목 이수" : "필수 과목 미이수";
@@ -78,6 +82,11 @@ export function describeShortfalls(requirement) {
       lines.push(shortOf("중핵교양 전체", detail.earnedCredits, detail.requiredCredits, "학점"));
       break;
     }
+
+    case "foreignLanguage":
+      lines.push(shortOf("외국어 강의(A·B형)", detail.earnedCredits, detail.requiredCredits, "학점"));
+      lines.push("이수하지 않으면 수료·졸업이 불가능해요");
+      break;
 
     case "majorBasic":
       if (!detail.requiredCourseChecked) lines.push("장애의이해와재활 미이수");

@@ -13,13 +13,14 @@ import {
   evaluateSecondMajor,
   evaluateMajorCredits,
 } from "./major.js";
-import { evaluateBasicLiberal, evaluateCoreLiberal, evaluateMajorBasic } from "./liberalArts.js";
+import { evaluateBasicLiberal, evaluateCoreLiberal, evaluateForeignLanguage, evaluateMajorBasic } from "./liberalArts.js";
 import { evaluateTeaching } from "./teaching.js";
 
 // 모든 졸업 요건을 판정한다.
 // - state: studentState.js 의 createInitialState 로 만든 학생 입력 상태
 // - 반환: {
-//     requirements: [{ id, title, completed, detail }, ...]  요건 9개 (직업교육 + 복수전공은 10개)
+//     requirements: [{ id, title, completed, detail }, ...]  요건 9개
+//                   (2024학번 이후는 외국어 강의 이수가 추가되어 +1, 직업교육 + 복수전공도 +1)
 //     completedCount, allCompleted,
 //     duplication  중복 인정 결과 (화면에서 한도 초과 경고에 사용)
 //     sides        특수교육 / 직업교육 쪽에서 인정된 과목 목록 (체크 내역 보기에 사용)
@@ -32,6 +33,11 @@ export function evaluateGraduation(state) {
   const jobEducation = evaluateJobEducation(state, sides);
   const secondMajor = evaluateSecondMajor(state);
   const subjectArea = jobEducation ?? secondMajor;
+
+  // 외국어 강의 이수 의무는 2024학번부터 있어서, 그 이전 학번에는 이 요건이 없다.
+  const foreignLanguage = evaluateForeignLanguage(state);
+  const foreignLanguageRequirements =
+    foreignLanguage !== null ? [{ id: "foreignLanguage", title: "외국어 강의 이수", ...wrap(foreignLanguage) }] : [];
 
   // 직업교육 + 제2전공(복수전공)이면 표시과목과 별개로 제2전공 요건이 하나 더 필요하다.
   const extraSecondMajorRequirements =
@@ -48,6 +54,7 @@ export function evaluateGraduation(state) {
     },
     { id: "basicLiberal", title: "기초교양", ...wrap(evaluateBasicLiberal(state)) },
     { id: "coreLiberal", title: "중핵교양", ...wrap(evaluateCoreLiberal(state)) },
+    ...foreignLanguageRequirements,
     { id: "majorBasic", title: "전공기초", ...wrap(evaluateMajorBasic(state)) },
     { id: "subjectArea", title: track.usesJobEducation ? "표시과목(직업교육)" : "표시과목(제2전공)", ...wrap(subjectArea) },
     ...extraSecondMajorRequirements,
