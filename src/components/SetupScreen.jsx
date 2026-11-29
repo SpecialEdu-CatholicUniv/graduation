@@ -77,6 +77,11 @@ export default function SetupScreen({ onSubmit }) {
           시작하기
         </button>
       </div>
+
+      {/* 교직을 이수하지 않는 일반 복수전공은 따로 유형이 없어서, 어떻게 쓰면 되는지 안내한다 */}
+      <p className="help">
+        교직을 이수하지 않는 일반 복수전공은 &quot;제1전공심화&quot;를 선택하세요. 제2전공 이수 요건은 해당 학과에 별도로 확인해야 해요.
+      </p>
     </main>
   );
 }

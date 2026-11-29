@@ -23,6 +23,13 @@ export function createInitialState(admissionYear, trackId = "first-major") {
     // (화면에서 "실제로 채웠는지 꼭 확인하라"는 경고를 함께 보여준다)
     totalCredits: TOTAL_REQUIRED_CREDITS,
 
+    // 요건 1: 전공과목·교직과목 학점 평균. scale은 "4.5"(4.5점 만점) 또는 "100"(100점 만점), value가 null이면 아직 입력 전.
+    // 평균은 학생마다 달라서 기본값을 채워 두지 않는다. (입력해야 이수로 판정된다)
+    grades: {
+      major: { scale: "4.5", value: null },
+      teaching: { scale: "4.5", value: null },
+    },
+
     // 전공·교직 과목 체크 목록. 예: { "02706": true }
     checkedCourses: {},
 

@@ -15,6 +15,7 @@ import {
 } from "./major.js";
 import { evaluateBasicLiberal, evaluateCoreLiberal, evaluateForeignLanguage, evaluateMajorBasic } from "./liberalArts.js";
 import { evaluateTeaching } from "./teaching.js";
+import { evaluateGradeAverages } from "./grades.js";
 
 // 모든 졸업 요건을 판정한다.
 // - state: studentState.js 의 createInitialState 로 만든 학생 입력 상태
@@ -28,6 +29,7 @@ import { evaluateTeaching } from "./teaching.js";
 export function evaluateGraduation(state) {
   const track = getTrack(state.trackId);
   const sides = sortIntoSides(state);
+  const grades = evaluateGradeAverages(state);
 
   // 요건 5 "표시과목": 직업교육 유형은 과목 체크로, 그 외 유형은 제2전공 입력으로 판정한다.
   const jobEducation = evaluateJobEducation(state, sides);
@@ -48,9 +50,15 @@ export function evaluateGraduation(state) {
   const requirements = [
     {
       id: "totalCredits",
-      title: `총 이수 학점 ${TOTAL_REQUIRED_CREDITS}학점`,
-      completed: state.totalCredits >= TOTAL_REQUIRED_CREDITS,
-      detail: { earned: state.totalCredits, required: TOTAL_REQUIRED_CREDITS },
+      title: "총 이수학점 및 학점평균",
+      // 총 학점 130학점 이상 + 전공 평균 + 교직 평균이 모두 기준 이상이어야 이수
+      completed: state.totalCredits >= TOTAL_REQUIRED_CREDITS && grades.every((grade) => grade.completed),
+      detail: {
+        earned: state.totalCredits,
+        required: TOTAL_REQUIRED_CREDITS,
+        creditsCompleted: state.totalCredits >= TOTAL_REQUIRED_CREDITS,
+        grades,
+      },
     },
     { id: "basicLiberal", title: "기초교양", ...wrap(evaluateBasicLiberal(state)) },
     { id: "coreLiberal", title: "중핵교양", ...wrap(evaluateCoreLiberal(state)) },

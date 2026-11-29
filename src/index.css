@@ -290,6 +290,10 @@ h1, h2, p { margin: 0; }
 .status.done { background: var(--color-success-soft); color: var(--color-success); }
 .status.todo { background: var(--color-todo-soft); color: var(--color-todo); }
 
+/* 안내 문구와 바로 아래 버튼·입력 칸이 붙어 보이지 않게 간격을 둔다 */
+.help + .chip-group { margin-top: 14px; }
+.chip-group + .field { margin-top: 16px; }
+
 /* 영역별 카드: 부족한 영역은 테두리·배경을 강조하고, 채운 영역은 초록 띠로 구분한다 */
 .card.area-todo { border-color: var(--color-todo); border-left-width: 5px; background: linear-gradient(var(--color-todo-soft), var(--color-todo-soft)), var(--color-card); }
 .card.area-done { border-left: 5px solid var(--color-success); }

@@ -3,7 +3,8 @@
 // 예: "기초교양 → 9 / 13학점"
 // ============================================================
 
-import { TOTAL_REQUIRED_CREDITS, specialEducation, jobEducation, teaching } from "../rules/requirements.js";
+import { TOTAL_REQUIRED_CREDITS, specialEducation, jobEducation, teaching, gradeAverageRules } from "../rules/requirements.js";
+import { formatGrade, formatGradeMinimum } from "./grades.js";
 
 // 요건 하나(evaluateGraduation 결과의 requirements 항목)를 한 줄 문구로 요약한다.
 export function summarizeRequirement(requirement) {
@@ -11,7 +12,8 @@ export function summarizeRequirement(requirement) {
 
   switch (id) {
     case "totalCredits":
-      return `${detail.earned} / ${TOTAL_REQUIRED_CREDITS}학점`;
+      return `${detail.earned} / ${TOTAL_REQUIRED_CREDITS}학점 · ` +
+        detail.grades.map((grade) => `${grade.label.replace("과목 평균", "")} ${formatGrade(grade)}`).join(" · ");
 
     case "basicLiberal":
     case "coreLiberal":
@@ -69,6 +71,15 @@ export function describeShortfalls(requirement) {
   switch (id) {
     case "totalCredits":
       lines.push(shortOf("총 이수 학점", detail.earned, TOTAL_REQUIRED_CREDITS, "학점"));
+      for (const grade of detail.grades) {
+        if (grade.completed) continue;
+        const rule = gradeAverageRules.find((item) => item.id === grade.id);
+        lines.push(
+          grade.entered
+            ? `${grade.label} ${formatGrade(grade)} → ${formatGradeMinimum(rule)} 필요`
+            : `${grade.label}을 입력해 주세요 (${formatGradeMinimum(rule)} 필요)`,
+        );
+      }
       break;
 
     case "basicLiberal":
