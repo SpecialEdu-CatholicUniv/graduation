@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { coreLiberalArts } from "./liberalArts.js";
-import { coreCourseCatalog, getCoreCourseNames, isEnglishCourse } from "./coreCourses.js";
+import { coreCourseCatalog, getCoreCourseNames, getSelectableCourseNames, isEnglishCourse } from "./coreCourses.js";
 
 test("중핵교양 기준에 있는 모든 영역에는 선택할 과목 목록이 있다", () => {
   for (const [year, rule] of Object.entries(coreLiberalArts)) {
@@ -42,4 +42,44 @@ test("2024학번 DESIGN 영역에는 영어 강의 I-DESIGN(영어), Career-DESI
   assert.ok(names.includes("Career-DESIGN(영어)"));
   assert.equal(isEnglishCourse("I-DESIGN(영어)"), true);
   assert.equal(isEnglishCourse("I-DESIGN"), false);
+});
+
+test("선택 목록: 영어 DESIGN 강의를 추가하면 일반 강의도 빠지고, 반대도 같다", () => {
+  const design = getCoreCourseNames(2024, "DESIGN");
+  const withoutI = ["Career-DESIGN", "Career-DESIGN(영어)"];
+  assert.deepEqual(getSelectableCourseNames(design, ["I-DESIGN(영어)"]), withoutI);
+  assert.deepEqual(getSelectableCourseNames(design, ["I-DESIGN"]), withoutI);
+  assert.deepEqual(getSelectableCourseNames(design, ["I-DESIGN", "Career-DESIGN(영어)"]), []);
+});
+
+test("선택 목록: 추가한 과목이 없으면 목록 전체를 보여주고 원본 목록은 바꾸지 않는다", () => {
+  const design = getCoreCourseNames(2024, "DESIGN");
+  const before = [...design];
+  assert.deepEqual(getSelectableCourseNames(design, []), before);
+  getSelectableCourseNames(design, ["I-DESIGN"]);
+  assert.deepEqual(design, before);
+  assert.deepEqual(getSelectableCourseNames([], ["I-DESIGN"]), []);
+});
+
+test("선택 목록: 직접 입력에 앞뒤 공백이나 (영어) 앞 띄어쓰기가 있어도 같은 과목으로 본다", () => {
+  const design = getCoreCourseNames(2024, "DESIGN");
+  const withoutI = ["Career-DESIGN", "Career-DESIGN(영어)"];
+  for (const typed of ["  I-DESIGN  ", " I-DESIGN(영어) ", "I-DESIGN (영어)"]) {
+    assert.deepEqual(getSelectableCourseNames(design, [typed]), withoutI, `입력값: "${typed}"`);
+  }
+});
+
+test("선택 목록: 과목명 없는 입력이나 목록에 없는 과목은 다른 과목에 영향이 없다", () => {
+  const design = getCoreCourseNames(2024, "DESIGN");
+  assert.deepEqual(getSelectableCourseNames(design, ["", "   ", "(영어)", "DESIGN", "철학의 이해"]), design);
+  const design2026 = getCoreCourseNames(2026, "DESIGN");
+  assert.deepEqual(
+    getSelectableCourseNames(design2026, ["I-DESIGN"]),
+    design2026.filter((name) => name !== "I-DESIGN"), // "Global I-DESIGN"은 다른 과목이라 남는다
+  );
+});
+
+test("선택 목록: 목록 대신 잘못된 값을 넘기면 오류가 난다", () => {
+  assert.throws(() => getSelectableCourseNames(undefined, []), TypeError);
+  assert.throws(() => getSelectableCourseNames(["I-DESIGN"], undefined), TypeError);
 });

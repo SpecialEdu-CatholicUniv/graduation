@@ -4,7 +4,7 @@ import AllConfirmedCheck from "../AllConfirmedCheck.jsx";
 import Icon from "../Icon.jsx";
 import PickerModal from "../PickerModal.jsx";
 import { CORE_COURSE_CREDITS } from "../../rules/liberalArts.js";
-import { getCoreCourseNames } from "../../rules/coreCourses.js";
+import { getCoreCourseNames, getSelectableCourseNames } from "../../rules/coreCourses.js";
 
 const MIN_CREDITS = 1;
 const MAX_CREDITS = 9;
@@ -34,11 +34,11 @@ export default function CoreLiberalPage({ requirement, state, onChange, onBack }
 
   const isSelectMode = inputMode === "select";
 
-  // 선택할 수 있는 과목: 이 학번·영역의 목록에서, 이미 추가한 과목은 뺀다.
+  // 선택할 수 있는 과목: 이 학번·영역의 목록에서, 이미 추가한 과목(일반/영어 짝 포함)은 뺀다.
   const addedNames = state.coreLiberalCourses
     .filter((course) => course.area === newArea)
     .map((course) => course.name);
-  const selectableNames = getCoreCourseNames(state.admissionYear, newArea).filter((name) => !addedNames.includes(name));
+  const selectableNames = getSelectableCourseNames(getCoreCourseNames(state.admissionYear, newArea), addedNames);
 
   // 영역을 바꾼다. 입력 방식은 매번 "직접 입력"으로 되돌린다.
   function changeArea(areaName) {

@@ -207,6 +207,16 @@ export function isEnglishCourse(courseName) {
   return typeof courseName === "string" && courseName.trim().endsWith("(영어)");
 }
 
+// 과목 선택 목록에 보여줄 과목 이름을 돌려준다.
+// 이미 추가한 과목은 빼고, 일반/영어 강의는 같은 과목이므로 한쪽을 추가했으면 다른 쪽도 뺀다.
+// 예: "I-DESIGN(영어)"를 추가했으면 "I-DESIGN"도 보이지 않는다.
+export function getSelectableCourseNames(courseNames, addedNames) {
+  // 저장된 데이터에는 과목명이 없는 항목도 있을 수 있어 빈 문자열로 다룬다.
+  const withoutEnglishMark = (name) => (name ?? "").trim().replace(/\(영어\)$/, "").trim();
+  const addedCourses = new Set(addedNames.map(withoutEnglishMark));
+  return courseNames.filter((name) => !addedCourses.has(withoutEnglishMark(name)));
+}
+
 // 입학년도와 영역에 해당하는 중핵교양 과목 이름 목록을 돌려준다. 없으면 빈 목록.
 // (목록이 아직 없는 새 학번은 가장 최근 학번의 목록을 대신 쓴다)
 export function getCoreCourseNames(admissionYear, areaName) {
