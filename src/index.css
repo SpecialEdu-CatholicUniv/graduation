@@ -203,6 +203,11 @@ h1, h2, p { margin: 0; }
 }
 .picker-option:hover { background: var(--color-hover); }
 .picker-option.selected { color: var(--color-primary); background: var(--color-primary-soft); font-weight: 700; }
+/* 목록의 항목끼리 구분이 잘 되도록 항목 사이에 가는 선을 넣고, 고른 항목은 왼쪽에 굵은 분홍 막대로 표시한다 */
+.picker-list > li + li { border-top: 1px solid var(--color-border); }
+.picker-option { border-radius: 0; }
+.picker-option:hover { box-shadow: inset 3px 0 0 var(--color-border); }
+.picker-option.selected { box-shadow: inset 4px 0 0 var(--color-primary-strong); }
 
 .option-list { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .option {

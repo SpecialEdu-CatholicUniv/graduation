@@ -41,7 +41,7 @@ const requirementPages = {
 //   요건을 눌렀다             → 그 요건의 체크 화면
 //   그 외                     → 요건 현황 화면
 // 같은 탭에서 새로고침(F5)하면 보던 화면과 입력이 그대로 유지된다. (sessionState.js 참고)
-// 입학년도·이수 유형을 바꾸려면 상단의 "처음으로"를 눌러 입력을 모두 지우고 다시 시작한다.
+// 입학년도·이수 유형을 바꾸려면 상단의 "처음으로"를 눌러 입력을 지우고 다시 시작한다. (이때 입학년도만은 남겨 둔다)
 export default function App() {
   const { state, setState, saveFailed, reset } = useStudentState();
   const { theme, toggleTheme } = useTheme();
@@ -51,10 +51,13 @@ export default function App() {
   const [hasReadIntro, setHasReadIntro] = useState(() => loadSessionState().introRead === true);
   const [openRequirementId, setOpenRequirementId] = useState(() => loadSessionState().openRequirementId ?? null);
 
+  // "처음으로"로 돌아올 때 남겨 둔 입학연도. 시작 화면에서 그대로 선택된 채로 보여준다. (새로고침해도 이 탭에서는 유지)
+  const [keptYear, setKeptYear] = useState(() => loadSessionState().keptAdmissionYear ?? null);
+
   // 화면 상태가 바뀔 때마다 이 탭의 세션에 저장한다.
   useEffect(() => {
-    saveSessionState({ introRead: hasReadIntro, openRequirementId });
-  }, [hasReadIntro, openRequirementId]);
+    saveSessionState({ introRead: hasReadIntro, openRequirementId, keptAdmissionYear: keptYear });
+  }, [hasReadIntro, openRequirementId, keptYear]);
 
   // 학생 입력이 바뀔 때만 졸업 요건을 다시 판정한다. (처음 시작 전에는 null)
   const result = useMemo(() => (state === null ? null : evaluateGraduation(state)), [state]);
@@ -64,12 +67,13 @@ export default function App() {
     setState((previous) => ({ ...previous, ...patch }));
   }
 
-  // 처음으로 돌아간다. 입력한 정보가 모두 지워지므로, 경고를 보여주고 확인을 받은 뒤에만 지운다.
+  // 처음으로 돌아간다. 입학연도를 뺀 입력한 정보가 모두 지워지므로, 경고를 보여주고 확인을 받은 뒤에만 지운다.
   function handleGoHome() {
     const confirmed = window.confirm(
-      "처음으로 돌아가면 입력한 정보가 모두 초기화됩니다.\n입학연도와 이수 유형도 다시 선택해야 해요.\n\n계속할까요?",
+      "처음으로 돌아가면 입력한 정보가 모두 초기화됩니다.\n(입학연도는 그대로 남아요. 이수 유형은 다시 선택해야 해요.)\n\n계속할까요?",
     );
     if (!confirmed) return;
+    if (state !== null) setKeptYear(state.admissionYear); // 입학연도는 지우지 않고 남겨 둔다
     setOpenRequirementId(null);
     reset();
   }
@@ -105,7 +109,7 @@ export default function App() {
 
     // 선택한 값으로 새 입력 상태를 만든다.
     if (state === null) {
-      return <SetupScreen onSubmit={handleStart} />;
+      return <SetupScreen onSubmit={handleStart} keptYear={keptYear} />;
     }
 
     // 요건 체크 화면

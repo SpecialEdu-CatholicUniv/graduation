@@ -13,11 +13,13 @@ import {
 // 입학연도와 이수 유형을 고르는 첫 화면. (다시 고르려면 상단의 "처음으로"를 누른다)
 // 부전공·복수전공을 고르면 제2전공 학과를 고르는 창이 뜨고, 고른 뒤 "표시과목을 ~로 설정합니다." 안내가 나온다.
 // - onSubmit(year, trackId, departmentId): "시작하기"를 눌렀을 때. departmentId는 제2전공 학과 id (고르지 않았으면 null)
-export default function SetupScreen({ onSubmit }) {
-  // 기본으로 "올해 - 3" 학번이 선택되어 있다. (4학년이 가장 많이 쓰기 때문)
-  const [year, setYear] = useState(getDefaultAdmissionYear());
+// - keptYear: "처음으로"로 돌아왔을 때 남겨 둔 입학연도 (없으면 null)
+export default function SetupScreen({ onSubmit, keptYear = null }) {
+  // 남겨 둔 입학연도가 있으면 그 학번을, 없으면 기본으로 "올해 - 3" 학번을 선택해 둔다. (4학년이 가장 많이 쓰기 때문)
+  const [year, setYear] = useState(keptYear ?? getDefaultAdmissionYear());
   const [trackId, setTrackId] = useState("first-major");
-  const [isYearPickerOpen, setIsYearPickerOpen] = useState(false);
+  // 화면에 들어오자마자 입학연도 선택 창을 띄운다. 단, "처음으로"로 돌아와 입학연도가 이미 있으면 띄우지 않는다.
+  const [isYearPickerOpen, setIsYearPickerOpen] = useState(keptYear === null);
 
   // 제2전공 학과 선택 (부전공·복수전공일 때만 쓴다)
   const [departmentId, setDepartmentId] = useState(null);
@@ -92,6 +94,7 @@ export default function SetupScreen({ onSubmit }) {
             options={getAdmissionYears().map((admissionYear) => ({ value: admissionYear, label: `${admissionYear}학번` }))}
             onSelect={handleYearSelect}
             onClose={() => setIsYearPickerOpen(false)}
+            className="modal-pink"
           />
         )}
 

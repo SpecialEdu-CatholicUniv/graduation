@@ -85,7 +85,8 @@ const global2023 = names(
 );
 
 // ---------- 2024·2025학번 (DESIGN 영역 신설, 문화·예술 영역은 인문·사회로 통합) ----------
-const design2024 = ["I-DESIGN", "Career-DESIGN"];
+// "(영어)"가 붙은 과목은 영어로 열리는 강의이다. 외국어 강의 이수 학점에 포함된다. (isEnglishCourse 참고)
+const design2024 = ["I-DESIGN", "Career-DESIGN", "I-DESIGN(영어)", "Career-DESIGN(영어)"];
 const humanities2024 = [
   ...names(
     "국부론|글로컬시대협상의기술|대학생노동과인권|동양의지혜와윤리|동양철학의전통|문학과윤리|문학과종교|문화인류학|" +
@@ -200,6 +201,11 @@ export const coreCourseCatalog = {
     "글로벌·외국어": global2026,
   },
 };
+
+// 영어로 열리는 강의인지 과목 이름으로 알아낸다. (이름이 "(영어)"로 끝나면 영어 강의. 예: "I-DESIGN(영어)")
+export function isEnglishCourse(courseName) {
+  return typeof courseName === "string" && courseName.trim().endsWith("(영어)");
+}
 
 // 입학년도와 영역에 해당하는 중핵교양 과목 이름 목록을 돌려준다. 없으면 빈 목록.
 // (목록이 아직 없는 새 학번은 가장 최근 학번의 목록을 대신 쓴다)

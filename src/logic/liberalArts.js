@@ -3,6 +3,7 @@
 // ============================================================
 
 import { basicLiberalArts, coreLiberalArts, foreignLanguageRules, findRuleForYear } from "../rules/liberalArts.js";
+import { isEnglishCourse } from "../rules/coreCourses.js";
 import { majorBasic } from "../rules/requirements.js";
 import { majorBasicRequiredCourse } from "../rules/courses.js";
 import { getTrack } from "./utils.js";
@@ -71,7 +72,8 @@ export function evaluateCoreLiberal(state) {
 // ===== 외국어 강의 이수 의무 (2024학번부터) =====
 
 // 외국어 강의 이수 의무를 판정한다.
-// 이수 학점 = (중핵교양 글로벌·외국어 영역에서 입력한 학점, 그 학번에서 포함해 주는 경우) + 학생이 입력한 그 외 외국어 강의 학점
+// 이수 학점 = (중핵교양 글로벌·외국어 영역에서 입력한 학점, 그 학번에서 포함해 주는 경우)
+//            + (중핵교양에서 입력한 영어 강의 "○○(영어)" 학점, 예: I-DESIGN(영어)) + 학생이 입력한 그 외 외국어 강의 학점
 // 편입생·외국인 학생 면제(또는 해외 이수로 충족)라고 체크했다면 학점과 상관없이 이수로 본다.
 // 이 의무가 없는 학번(2023학번 이전)이면 null을 돌려준다.
 export function evaluateForeignLanguage(state) {
@@ -83,15 +85,21 @@ export function evaluateForeignLanguage(state) {
         .filter((course) => course.area === "글로벌·외국어")
         .reduce((sum, course) => sum + course.credits, 0)
     : 0;
+  // 영어로 열린 강의("(영어)"로 끝나는 과목)는 어느 영역이든 외국어 강의로 인정한다.
+  // 글로벌·외국어 영역 과목은 위에서 이미 셌으므로 겹쳐 세지 않게 뺀다.
+  const englishCourseCredits = state.coreLiberalCourses
+    .filter((course) => isEnglishCourse(course.name) && course.area !== "글로벌·외국어")
+    .reduce((sum, course) => sum + course.credits, 0);
   const extraCredits = state.foreignLanguageCredits ?? 0;
   const exempt = state.foreignLanguageExempt === true;
-  const earnedCredits = coreGlobalCredits + extraCredits;
+  const earnedCredits = coreGlobalCredits + englishCourseCredits + extraCredits;
 
   return {
     completed: exempt || earnedCredits >= rule.requiredCredits,
     requiredCredits: rule.requiredCredits,
     countsCoreGlobal: rule.countsCoreGlobal,
     coreGlobalCredits,
+    englishCourseCredits,
     extraCredits,
     exempt,
     earnedCredits,

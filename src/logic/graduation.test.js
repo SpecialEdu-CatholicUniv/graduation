@@ -388,3 +388,33 @@ test("복수전공은 교육실습이 3과목 6학점 필요하다", () => {
   state.checkedCourses["05699"] = true; // 학교현장실습(제2전공)
   assert.equal(findRequirement(evaluateGraduation(state), "teaching").completed, true);
 });
+
+test("외국어 강의 이수: DESIGN 영어 강의 \"(영어)\"는 외국어 강의 학점에 포함되고, DESIGN 영역 학점으로도 인정된다", () => {
+  const state = createInitialState(2024); // 외국어 강의 5학점 (글로벌·외국어 영역 포함)
+  const foreign = (s) => findRequirement(evaluateGraduation(s), "foreignLanguage");
+
+  // 일반 DESIGN 과목은 외국어 강의로 세지 않는다
+  state.coreLiberalCourses = [{ area: "DESIGN", name: "I-DESIGN", credits: 3 }];
+  assert.equal(foreign(state).detail.earnedCredits, 0);
+
+  // 영어 강의는 3학점씩 포함된다
+  state.coreLiberalCourses = [
+    { area: "DESIGN", name: "I-DESIGN(영어)", credits: 3 },
+    { area: "DESIGN", name: "Career-DESIGN(영어)", credits: 3 },
+  ];
+  assert.equal(foreign(state).detail.englishCourseCredits, 6);
+  assert.equal(foreign(state).detail.earnedCredits, 6);
+  assert.equal(foreign(state).completed, true); // 5학점 기준 충족
+
+  // DESIGN 영역 6학점으로도 인정된다
+  assert.equal(findRequirement(evaluateGraduation(state), "coreLiberal").detail.areas.find((area) => area.name === "DESIGN").earned, 6);
+
+  // 글로벌·외국어 영역 과목과 겹쳐 세지 않는다 (영어 강의 이름이 붙어도 한 번만)
+  state.coreLiberalCourses = [{ area: "글로벌·외국어", name: "Global Cultural Literacy(영어)", credits: 3 }];
+  assert.equal(foreign(state).detail.earnedCredits, 3);
+
+  // 외국어 강의 의무가 없는 학번(2023)에는 요건 자체가 없다
+  const old = createInitialState(2023);
+  old.coreLiberalCourses = [{ area: "인문·사회", name: "X(영어)", credits: 3 }];
+  assert.equal(findRequirement(evaluateGraduation(old), "foreignLanguage"), undefined);
+});

@@ -41,6 +41,12 @@ export default function ForeignLanguagePage({ requirement, state, onChange, onBa
           <p className="help">이 학번은 중핵교양 글로벌·외국어 학점을 따로 포함해 주지 않아요. 아래에 직접 입력하세요.</p>
         )}
 
+        {detail.englishCourseCredits > 0 && (
+          <p className="result-line">
+            중핵교양에서 입력한 영어 강의(예: I-DESIGN(영어)) {detail.englishCourseCredits}학점도 자동으로 포함돼요
+          </p>
+        )}
+
         <p className="field-label" style={{ marginTop: 16 }}>그 외 외국어 강의 학점</p>
         <div className="stepper">
           <button type="button" aria-label="학점 줄이기" onClick={() => changeExtraCredits(-1)} disabled={detail.extraCredits <= 0}>
