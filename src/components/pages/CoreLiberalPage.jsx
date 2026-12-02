@@ -113,18 +113,19 @@ export default function CoreLiberalPage({ requirement, state, onChange, onBack }
               {INPUT_MODES.map((mode) => (
                 // "과목 선택"을 누르면 바로 선택 창(모달)이 뜬다. 이미 선택된 상태에서 다시 눌러도 열린다.
                 // (라디오는 이미 선택된 항목을 다시 눌러도 change 이벤트가 없어서, 클릭으로 열도록 했다)
-                <label
-                  key={mode.value}
-                  className={`chip ${inputMode === mode.value ? "selected" : ""}`}
-                  onClick={() => {
-                    if (mode.value === "select") setIsCoursePickerOpen(true);
-                  }}
-                >
+                // 클릭은 label이 아니라 라디오에서 받는다. label에서 받으면 라디오가 포커스를 받기 전에 창이 떠서,
+                // 창을 닫았을 때 돌아갈 곳이 없어진다.
+                <label key={mode.value} className={`chip ${inputMode === mode.value ? "selected" : ""}`}>
                   <input
                     type="radio"
                     name="core-input-mode"
                     checked={inputMode === mode.value}
                     onChange={() => setInputMode(mode.value)}
+                    onClick={(event) => {
+                      if (mode.value !== "select") return;
+                      event.currentTarget.focus(); // 일부 브라우저는 클릭만으로 라디오에 포커스를 주지 않는다
+                      setIsCoursePickerOpen(true);
+                    }}
                   />
                   {mode.label}
                 </label>
