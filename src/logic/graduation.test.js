@@ -38,6 +38,18 @@ function stateWithChecked(codes, year = 2023, trackId = "first-major") {
   return state;
 }
 
+// 교과교육영역 3과목을 모두 체크한다.
+function checkSubjectEducation(state) {
+  state.secondMajorSubjectEducation = { theory: true, materials: true, essay: true };
+  return state;
+}
+
+// 특수교육 교육과정영역 3과목(9학점)을 체크한다. (부전공·특수 2전공에서만 해당)
+function checkSpecialCurriculum(state) {
+  for (const code of ["07068", "07066", "07067"]) state.checkedCourses[code] = true;
+  return state;
+}
+
 // 결과에서 요건 하나를 id로 찾는다.
 function findRequirement(result, id) {
   return result.requirements.find((requirement) => requirement.id === id);
@@ -149,11 +161,12 @@ test("진단평가를 특수교육 기본이수로 선택하면 직업교육·�
 
 test("부전공: 제2전공 학점 입력으로 표시과목을 판정하고, 직업교육 과목은 표시과목으로 세지 않는다", () => {
   const state = stateWithChecked([...JOB_COURSES, ...SPECIAL_COURSES], 2023, "minor");
-  state.secondMajorCredits = { basic: 21, subjectEducation: 8, total: 38 };
+  state.secondMajorCredits = { basic: 21, total: 38 };
+  checkSubjectEducation(state); // JOB_COURSES에 교육과정영역 3과목(9학점)이 들어 있다
 
   const result = evaluateGraduation(state);
   assert.equal(findRequirement(result, "subjectArea").completed, true);
-  assert.equal(findRequirement(result, "subjectArea").detail.entered.total, 38, "표시과목은 입력한 제2전공 학점으로 판정");
+  assert.equal(findRequirement(result, "subjectArea").detail.entered.total, 47, "입력한 38학점 + 교육과정영역 9학점 (다른 직업교육 과목은 더하지 않는다)");
 });
 
 test("부전공·복수전공(특수 2전공): 직업교육 중복과목은 일반 특수교육 과목처럼 세고(한도 없음), 그 외 직업 과목은 무시한다", () => {
@@ -189,6 +202,9 @@ test("복수전공(직업교육): 제2전공은 학점 기준 없이 학생이 �
   assert.equal(findRequirement(before, "secondMajor").completed, false);
 
   state.secondMajorConfirmed = true;
+  assert.equal(findRequirement(evaluateGraduation(state), "secondMajor").completed, false, "학과 확인은 교과교육영역을 대신하지 않는다");
+
+  checkSubjectEducation(state);
   assert.equal(findRequirement(evaluateGraduation(state), "secondMajor").completed, true);
 });
 
@@ -197,6 +213,12 @@ test("복수전공(특수 2전공표시과목): 표시과목 요건이 제2전�
   assert.equal(findRequirement(evaluateGraduation(state), "subjectArea").completed, false);
 
   state.secondMajorConfirmed = true;
+  assert.equal(findRequirement(evaluateGraduation(state), "subjectArea").completed, false, "학과 확인만으로는 부족");
+
+  checkSubjectEducation(state);
+  assert.equal(findRequirement(evaluateGraduation(state), "subjectArea").completed, false, "교육과정영역 미체크");
+
+  checkSpecialCurriculum(state);
   assert.equal(findRequirement(evaluateGraduation(state), "subjectArea").completed, true);
 });
 

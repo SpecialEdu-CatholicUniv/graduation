@@ -67,9 +67,12 @@ export function createInitialState(admissionYear, trackId = "first-major", secon
     // 제2전공 학과를 고른 경우 total(내가 이수한 제2전공 학점)의 처음 값은 이수 유형별 기준과 같다. (부전공 38, 복수전공 50)
     secondMajorCredits: {
       basic: 0,
-      subjectEducation: 0,
       total: secondMajorDepartment ? (getTrack(trackId)?.secondMajor?.defaultTotalCredits ?? 0) : 0,
     },
+
+    // 제2전공 교과교육영역 체크. 예: { theory: true, materials: true, essay: false }
+    // (특수교육 교육과정영역은 checkedCourses에 과목 코드로 저장한다)
+    secondMajorSubjectEducation: {},
 
     // 복수전공: 제2전공 학과에 이수 기준을 확인하고 충족했다고 직접 체크했는지
     // (제2전공 학과를 고르지 않은 경우에만 쓴다. 학과를 고르면 아래 기본이수 체크리스트로 판정한다)

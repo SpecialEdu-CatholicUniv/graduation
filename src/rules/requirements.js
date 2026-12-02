@@ -96,7 +96,8 @@ export const tracks = [
     creditSummary: "특수교육 42학점 이상 + 제2전공 표시과목 38학점 이상",
     usesJobEducation: false,
     majorCredits: 42,
-    secondMajor: { credits: 38, defaultTotalCredits: 38, subjectEducationCredits: 8, basicCredits: 21 },
+    // includesSpecialCurriculum: 특수교육 교육과정 3과목을 제2전공 영역으로 확인한다 (logic/subjectEducation.js)
+    secondMajor: { credits: 38, defaultTotalCredits: 38, basicCredits: 21, includesSpecialCurriculum: true },
     studentTeaching: { courses: 2, credits: 4 },
   },
   {
@@ -116,7 +117,7 @@ export const tracks = [
     creditSummary: "제1전공(특수교육) 42학점 이상. 제2전공 이수 기준은 해당 학과에 문의",
     usesJobEducation: false,
     majorCredits: 42,
-    secondMajor: SECOND_MAJOR_ASK_DEPARTMENT,
+    secondMajor: { ...SECOND_MAJOR_ASK_DEPARTMENT, includesSpecialCurriculum: true },
     studentTeaching: { courses: 3, credits: 6 },
   },
 ];

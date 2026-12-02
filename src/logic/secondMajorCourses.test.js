@@ -34,6 +34,25 @@ function checkAll(state) {
   return state;
 }
 
+// 교과교육영역 3과목을 모두 체크한다.
+function checkSubjectEducation(state) {
+  state.secondMajorSubjectEducation = { theory: true, materials: true, essay: true };
+  return state;
+}
+
+// 특수교육 교육과정영역 3과목(9학점)을 체크한다. (부전공·특수 2전공에서만 해당)
+function checkSpecialCurriculum(state) {
+  for (const code of ["07068", "07066", "07067"]) state.checkedCourses[code] = true;
+  return state;
+}
+
+// 해당 이수 유형에 필요한 과목 영역을 모두 체크한다. (교육과정영역은 직업교육 복수전공에는 없다)
+function checkAreas(state) {
+  checkSubjectEducation(state);
+  if (state.trackId !== "double-vocational") checkSpecialCurriculum(state);
+  return state;
+}
+
 function findRequirement(result, id) {
   return result.requirements.find((requirement) => requirement.id === id);
 }
@@ -219,25 +238,27 @@ test("부전공(일반사회 2026): 아무것도 안 하면 제2전공 요건 �
   assert.equal(findRequirement(evaluateGraduation(state), "subjectArea").completed, false); // 기본이수·필수 체크 전이라 미이수
 });
 
-test("부전공: 기본이수 완료 + 교과교육 8 + 총 38이면 이수, 경계값 아래는 미이수", () => {
+test("부전공: 기본이수 완료 + 교과교육·교육과정 과목 + 총 38이면 이수, 경계값 아래는 미이수", () => {
   const subjectArea = (state) => findRequirement(evaluateGraduation(state), "subjectArea");
-  const state = checkAll(createInitialState(2026, "minor", "일반사회"));
+  const state = checkAreas(checkAll(createInitialState(2026, "minor", "일반사회")));
   state.secondMajorRequiredTotal = 38; // 학생이 학과 기준을 직접 입력한다
   state.secondMajorRequirementsMet = true; // 졸업요건(졸업시험 등) 충족은 필수 체크
 
-  state.secondMajorCredits = { basic: 0, subjectEducation: 8, total: 38 };
+  state.secondMajorCredits = { basic: 0, total: 29 }; // 29 + 교육과정영역 9 = 38
   assert.equal(subjectArea(state).completed, true);
 
-  state.secondMajorCredits = { basic: 0, subjectEducation: 8, total: 37 };
+  state.secondMajorCredits = { basic: 0, total: 28 };
   assert.equal(subjectArea(state).completed, false);
 
-  state.secondMajorCredits = { basic: 0, subjectEducation: 7, total: 38 };
+  state.secondMajorCredits = { basic: 0, total: 38 };
+  state.secondMajorSubjectEducation.essay = false;
   assert.equal(subjectArea(state).completed, false);
 
   // 학점은 충족해도 기본이수를 안 채우면 미이수
   const noBasic = createInitialState(2026, "minor", "일반사회");
   noBasic.secondMajorRequiredTotal = 38;
-  noBasic.secondMajorCredits = { basic: 0, subjectEducation: 8, total: 38 };
+  noBasic.secondMajorRequirementsMet = true;
+  checkAreas(noBasic);
   assert.equal(subjectArea(noBasic).completed, false);
 });
 
@@ -248,35 +269,36 @@ test("복수전공: 기준 학점이 비어 있으면 미이수, 입력 후 학�
   ];
 
   for (const [trackId, requirementId] of cases) {
-    const state = checkAll(createInitialState(2026, trackId, "일반사회"));
+    const state = checkAreas(checkAll(createInitialState(2026, trackId, "일반사회")));
+    const areaCredits = trackId === "double-special" ? 9 : 0; // 교육과정영역 학점은 총 학점에 더해진다
     state.secondMajorRequirementsMet = true; // 졸업요건(졸업시험 등) 충족은 필수 체크
     const requirement = (s) => findRequirement(evaluateGraduation(s), requirementId);
     assert.equal(state.secondMajorRequiredTotal, 50, trackId); // 복수전공 기준 학점의 기본값
 
     // 기준을 지워서 비우면(0) 학점이 아무리 많아도 미이수
     state.secondMajorRequiredTotal = 0;
-    state.secondMajorCredits = { basic: 0, subjectEducation: 0, total: 60 };
+    state.secondMajorCredits = { basic: 0, total: 60 };
     assert.equal(requirement(state).completed, false, `${trackId} 기준 미입력`);
 
     state.secondMajorRequiredTotal = 36;
-    state.secondMajorCredits.total = 35;
+    state.secondMajorCredits.total = 35 - areaCredits;
     assert.equal(requirement(state).completed, false, `${trackId} 35학점`);
 
-    state.secondMajorCredits.total = 36;
+    state.secondMajorCredits.total = 36 - areaCredits;
     assert.equal(requirement(state).completed, true, `${trackId} 36학점`);
 
-    // 복수전공은 교과교육 8학점 기준이 없다. 기본이수가 빠지면 미이수
+    // 학점·과목 영역을 채워도 기본이수가 빠지면 미이수
     state.secondMajorChecked = {};
     assert.equal(requirement(state).completed, false, `${trackId} 기본이수 미완료`);
   }
 });
 
 test("학과를 고르지 않으면 기존 방식(학점 입력/직접 확인) 그대로 판정", () => {
-  const minor = createInitialState(2026, "minor");
-  minor.secondMajorCredits = { basic: 21, subjectEducation: 8, total: 38 };
+  const minor = checkAreas(createInitialState(2026, "minor"));
+  minor.secondMajorCredits = { basic: 21, total: 29 }; // 29 + 교육과정영역 9 = 38
   assert.equal(findRequirement(evaluateGraduation(minor), "subjectArea").completed, true);
 
-  const double = createInitialState(2026, "double-special");
+  const double = checkAreas(createInitialState(2026, "double-special"));
   assert.equal(findRequirement(evaluateGraduation(double), "subjectArea").completed, false);
   double.secondMajorConfirmed = true;
   assert.equal(findRequirement(evaluateGraduation(double), "subjectArea").completed, true);
@@ -413,7 +435,7 @@ test("복수전공(직업교육) 제2전공 요건의 제목에 학과 이름이
 
 test("학과에서 이수 여부를 확인했다고 체크하면 기본이수·학점과 상관없이 이수 처리된다", () => {
   for (const [trackId, requirementId] of [["minor", "subjectArea"], ["double-special", "subjectArea"], ["double-vocational", "secondMajor"]]) {
-    const state = createInitialState(2026, trackId, "일반사회");
+    const state = checkAreas(createInitialState(2026, trackId, "일반사회")); // 과목 영역은 학과 확인으로 대체되지 않는다
     state.secondMajorRequirementsMet = true; // 졸업요건(졸업시험 등) 충족은 필수 체크
     const requirement = (s) => findRequirement(evaluateGraduation(s), requirementId);
 
@@ -430,8 +452,8 @@ test("학과에서 이수 여부를 확인했다고 체크하면 기본이수·�
 });
 
 test("졸업요건(졸업시험 등) 충족을 체크하지 않으면 학과 확인·학점이 충분해도 이수 처리되지 않는다", () => {
-  const state = checkAll(createInitialState(2026, "minor", "일반사회"));
-  state.secondMajorCredits = { basic: 0, subjectEducation: 8, total: 38 };
+  const state = checkAreas(checkAll(createInitialState(2026, "minor", "일반사회")));
+  state.secondMajorCredits = { basic: 0, total: 38 };
   state.secondMajorConfirmed = true;
   const subjectArea = (s) => findRequirement(evaluateGraduation(s), "subjectArea");
 

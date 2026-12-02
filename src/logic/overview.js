@@ -9,6 +9,7 @@ import { getBasicLiberalCourses } from "./liberalArts.js";
 import { isBasicCourse } from "./major.js";
 import { getTrack, isCourseAvailableForTrack, sumCredits } from "./utils.js";
 import { evaluateGradeAverages } from "./grades.js";
+import { evaluateSubjectEducation, evaluateSpecialCurriculum } from "./subjectEducation.js";
 import { evaluateSecondMajorBasic, findSecondMajorDepartment, hasDepartmentChecklist, listCheckedCourseNames } from "./secondMajorCourses.js";
 
 // 영역 안에서의 분류 이름
@@ -105,6 +106,18 @@ export function buildCourseOverview(state, result) {
   }
 
   // ----- 제2전공 -----
+  // 체크한 교과교육영역·특수교육 교육과정영역 과목 (제2전공이 있는 모든 방식에서 함께 보여준다)
+  const curriculum = evaluateSpecialCurriculum(state);
+  const areaItems = [
+    ...evaluateSubjectEducation(state)
+      .items.filter((item) => item.checked)
+      .map((item) => ({ name: item.name, detail: "교과교육", credits: 0 })),
+    ...curriculum.items
+      .filter((item) => item.checked)
+      .map((item) => ({ name: item.name, detail: `특수교육 교육과정 · ${item.credits}학점`, credits: item.credits })),
+  ];
+  const secondMajorTotal = state.secondMajorCredits.total + curriculum.credits;
+
   if (track.secondMajor && hasDepartmentChecklist(state)) {
     // 제2전공 학과를 고른 경우: 체크한 기본이수과목과 총 이수학점을 보여준다.
     const department = findSecondMajorDepartment(state.secondMajorDepartment);
@@ -112,12 +125,13 @@ export function buildCourseOverview(state, result) {
     sections.push({
       id: "secondMajor",
       title: `제2전공(${department.department})`,
-      summary: `기본이수 ${evaluateSecondMajorBasic(state).earnedCredits}학점 · 총 ${state.secondMajorCredits.total}학점`,
+      summary: `기본이수 ${evaluateSecondMajorBasic(state).earnedCredits}학점 · 총 ${secondMajorTotal}학점`,
       items: [
         ...(state.secondMajorRequirementsMet ? [{ name: "제2전공 졸업요건(졸업시험 등) 충족", detail: "확인 완료", credits: 0 }] : []),
         ...(state.secondMajorConfirmed ? [{ name: "제2전공 졸업 가능 여부를 학과 사무실에서 확인받음", detail: "확인 완료", credits: 0 }] : []),
         ...checkedNames.map((name) => ({ name, detail: "기본이수", credits: 0 })),
-        { name: "제2전공 총 이수학점", detail: `${state.secondMajorCredits.total} / ${state.secondMajorRequiredTotal || "기준 미입력"}학점`, credits: 0 },
+        ...areaItems,
+        { name: "제2전공 총 이수학점", detail: `${secondMajorTotal} / ${state.secondMajorRequiredTotal || "기준 미입력"}학점`, credits: 0 },
       ],
     });
   } else if (track.secondMajor?.selfCheck) {
@@ -125,18 +139,18 @@ export function buildCourseOverview(state, result) {
       id: "secondMajor",
       title: "제2전공",
       summary: state.secondMajorConfirmed ? "학과 확인 완료" : "학과 확인 전",
-      items: state.secondMajorConfirmed ? [{ name: "제2전공 학과에서 이수 기준 확인", detail: "충족", credits: 0 }] : [],
+      items: [...(state.secondMajorConfirmed ? [{ name: "제2전공 학과에서 이수 기준 확인", detail: "충족", credits: 0 }] : []), ...areaItems],
     });
   } else if (track.secondMajor) {
     const entered = state.secondMajorCredits;
     sections.push({
       id: "secondMajor",
       title: "제2전공(부전공)",
-      summary: `전체 ${entered.total}학점`,
+      summary: `전체 ${secondMajorTotal}학점`,
       items: [
         { name: "기본이수과목", detail: `${entered.basic}학점`, credits: 0 },
-        { name: "교과교육영역", detail: `${entered.subjectEducation}학점`, credits: 0 },
-        { name: "제2전공 전체", detail: `${entered.total}학점`, credits: 0 },
+        ...areaItems,
+        { name: "제2전공 전체", detail: `${secondMajorTotal}학점`, credits: 0 },
       ],
     });
   }

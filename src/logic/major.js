@@ -12,6 +12,7 @@
 import { majorCourses } from "../rules/courses.js";
 import { specialEducation, jobEducation, duplication } from "../rules/requirements.js";
 import { getTrack, sumCredits } from "./utils.js";
+import { evaluateSubjectEducation, evaluateSpecialCurriculum } from "./subjectEducation.js";
 import { evaluateSecondMajorBasic, findSecondMajorDepartment, hasDepartmentChecklist } from "./secondMajorCourses.js";
 
 // "특수교육대상학생진단및평가": 특수교육/직업교육 기본이수 중 한쪽을 골라서 이수하는 특별 과목
@@ -175,30 +176,35 @@ export function evaluateJobEducation(state, sides) {
 
 // ===== 4. 제2전공(표시과목) =====
 
-// 제2전공 요건을 판정한다. 제2전공은 다른 학과 과목이라 과목 체크를 쓰지 않는다.
+// 제2전공 요건을 판정한다. 제2전공은 다른 학과 과목이라 기본이수 외의 전공 과목은 체크하지 않는다.
 //  - 복수전공(selfCheck): 이수 기준이 학과마다 달라서, 학생이 학과에 확인한 뒤 직접 체크한 값을 그대로 쓴다.
 //  - 부전공: 학생이 입력한 제2전공 학점을 기준과 비교한다.
+// 어느 방식이든 교과교육영역(과 해당 유형의 특수교육 교육과정영역) 과목을 모두 체크해야 이수이다.
 // 제2전공이 없는 이수 유형(제1전공심화)이면 null을 돌려준다.
 export function evaluateSecondMajor(state) {
   const track = getTrack(state.trackId);
   if (!track.secondMajor) return null;
 
+  const subjectEducation = evaluateSubjectEducation(state);
+  const specialCurriculum = evaluateSpecialCurriculum(state);
+  const areas = { subjectEducation, specialCurriculum };
+  const areasCompleted = subjectEducation.completed && specialCurriculum.completed;
+
   // 제2전공 학과를 골랐으면 그 학과의 기본이수 체크리스트와 총 이수학점으로 판정한다.
-  if (hasDepartmentChecklist(state)) return evaluateSecondMajorByDepartment(state, track);
+  if (hasDepartmentChecklist(state)) return evaluateSecondMajorByDepartment(state, areas, areasCompleted);
 
   if (track.secondMajor.selfCheck) {
-    return { completed: state.secondMajorConfirmed === true, selfCheck: true, notice: track.secondMajor.notice };
+    const confirmed = state.secondMajorConfirmed === true;
+    return { completed: confirmed && areasCompleted, confirmed, selfCheck: true, notice: track.secondMajor.notice, ...areas };
   }
 
   const required = track.secondMajor;
-  const entered = state.secondMajorCredits;
+  // 특수교육 교육과정영역 학점은 제2전공 전체 학점에 더한다.
+  const entered = { ...state.secondMajorCredits, total: state.secondMajorCredits.total + specialCurriculum.credits };
 
-  const completed =
-    entered.total >= required.credits &&
-    entered.subjectEducation >= required.subjectEducationCredits &&
-    entered.basic >= required.basicCredits;
+  const completed = entered.total >= required.credits && entered.basic >= required.basicCredits && areasCompleted;
 
-  return { completed, required, entered };
+  return { completed, required, entered, ...areas };
 }
 
 // ===== 5. 요건 7: 전공 학점 =====
@@ -225,29 +231,25 @@ export function evaluateMajorCredits(state, sides) {
 // 제2전공 학과를 고른 경우의 판정.
 //  1) 기본이수과목: 엑셀 기준 항목을 모두 채웠는가 (체크리스트)
 //  2) 총 이수학점: 학과마다 기준이 달라서, 학생이 입력한 "기준 학점" 이상을 이수했는가
-//  3) 부전공만: 교과교육영역 학점도 학교 기준(8학점) 이상이어야 한다. (엑셀에 없는 영역이라 학점으로 직접 입력)
+//     (입력한 학점 + 체크한 특수교육 교육과정영역 학점)
+//  3) 교과교육영역·특수교육 교육과정영역: 과목을 모두 체크했는가
 // 기준 학점을 아직 입력하지 않았으면(0) 총 이수학점은 미이수로 본다.
-function evaluateSecondMajorByDepartment(state, track) {
+function evaluateSecondMajorByDepartment(state, areas, areasCompleted) {
   const department = findSecondMajorDepartment(state.secondMajorDepartment);
   const basic = evaluateSecondMajorBasic(state);
 
   const requiredTotal = state.secondMajorRequiredTotal ?? 0;
-  const earnedTotal = state.secondMajorCredits.total;
+  const earnedTotal = state.secondMajorCredits.total + areas.specialCurriculum.credits;
   const totalCompleted = requiredTotal > 0 && earnedTotal >= requiredTotal;
 
-  // 교과교육영역은 부전공(secondMajor.subjectEducationCredits가 있는 유형)에만 있다.
-  const requiredSubjectEducation = track.secondMajor.subjectEducationCredits ?? 0;
-  const enteredSubjectEducation = state.secondMajorCredits.subjectEducation;
-  const subjectEducationCompleted = enteredSubjectEducation >= requiredSubjectEducation;
-
-  // 학과에서 이수를 확인받았다고 학생이 체크하면 나머지 입력과 상관없이 이수로 처리한다.
+  // 학과에서 이수를 확인받았다고 체크하면 기본이수·총 학점 입력과 상관없이 인정한다. (두 과목 영역은 예외)
   const confirmed = state.secondMajorConfirmed === true;
 
   // 졸업요건(졸업시험 등) 충족은 필수 체크: 위 확인이나 학점이 충분해도 이 체크가 없으면 이수로 보지 않는다.
   const requirementsMet = state.secondMajorRequirementsMet === true;
 
   return {
-    completed: requirementsMet && (confirmed || (basic.completed && totalCompleted && subjectEducationCompleted)),
+    completed: requirementsMet && areasCompleted && (confirmed || (basic.completed && totalCompleted)),
     confirmed,
     requirementsMet,
     byDepartment: true,
@@ -256,8 +258,6 @@ function evaluateSecondMajorByDepartment(state, track) {
     requiredTotal,
     earnedTotal,
     totalCompleted,
-    requiredSubjectEducation,
-    enteredSubjectEducation,
-    subjectEducationCompleted,
+    ...areas,
   };
 }

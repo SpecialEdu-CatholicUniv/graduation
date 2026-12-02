@@ -15,6 +15,8 @@ import StatusLine from "./StatusLine.jsx";
 import Modal from "./Modal.jsx";
 import Icon from "./Icon.jsx";
 import CreditStepper from "./CreditStepper.jsx";
+import SecondMajorCourseAreas from "./SecondMajorCourseAreas.jsx";
+import { evaluateSpecialCurriculum } from "../logic/subjectEducation.js";
 
 // 제2전공 학과를 고른 경우의 화면: 엑셀 기준 기본이수과목 체크리스트 + 총 이수학점 입력.
 //  - 과목이 하나뿐인 항목은 체크박스 한 줄, "중 택N" 항목은 N개를 고르도록 묶어서 보여준다.
@@ -24,6 +26,7 @@ function DepartmentChecklist({ state, onChange, track }) {
   const department = findSecondMajorDepartment(state.secondMajorDepartment);
   const items = getBasicItems(state.secondMajorDepartment, state.admissionYear);
   const basic = evaluateSecondMajorBasic(state);
+  const curriculum = evaluateSpecialCurriculum(state);
   const checked = state.secondMajorChecked ?? {};
   const [isHelpOpen, setIsHelpOpen] = useState(false); // ? 안내 창
 
@@ -103,7 +106,7 @@ function DepartmentChecklist({ state, onChange, track }) {
         <StatusLine label="기본이수 과목" value={basic.earnedCourses} target={basic.requiredCourses} unit="과목" />
         {basic.missingRequired.length > 0 && <div className="notice warn">필수: {basic.missingRequired.join(", ")}</div>}
 
-        {/* 학과 사무실에서 제2전공 졸업이 가능하다고 확인받았으면 체크한다. 체크하면 아래 기본이수·학점과 상관없이 이수로 처리된다. */}
+        {/* 학과 사무실에서 제2전공 졸업이 가능하다고 확인받았으면 체크한다. 체크하면 기본이수·학점 입력과 상관없이 인정한다. (교과교육·교육과정 과목 영역은 체크해야 한다) */}
         <label className="check-row">
           <input
             type="checkbox"
@@ -160,20 +163,19 @@ function DepartmentChecklist({ state, onChange, track }) {
           onChange={(value) => onChange({ secondMajorCredits: { ...state.secondMajorCredits, total: value } })}
         />
 
-        {/* 부전공만 교과교육영역 학점도 따로 확인한다 (엑셀에는 없는 영역) */}
-        {track.secondMajor.subjectEducationCredits > 0 && (
-          <CreditStepper
-            label="교과교육영역 학점"
-            hint={`(${track.secondMajor.subjectEducationCredits}학점 이상)`}
-            value={state.secondMajorCredits.subjectEducation}
-            onChange={(value) => onChange({ secondMajorCredits: { ...state.secondMajorCredits, subjectEducation: value } })}
-          />
+        {/* 특수교육 교육과정영역에서 체크한 학점은 위에 입력한 학점에 자동으로 더한다 */}
+        {curriculum.items.length > 0 && (
+          <p className="help">
+            교육과정영역 {curriculum.credits}학점을 더해 총 {state.secondMajorCredits.total + curriculum.credits}학점 (위에는 빼고 입력)
+          </p>
         )}
 
         {state.secondMajorRequiredTotal === 0 && !state.secondMajorConfirmed && (
           <div className="notice warn">총 이수학점 기준을 입력해야 이수로 판정돼요.</div>
         )}
       </section>
+
+      <SecondMajorCourseAreas state={state} onChange={onChange} />
 
       <section className="card">
         <h2>기본이수과목</h2>
@@ -185,7 +187,8 @@ function DepartmentChecklist({ state, onChange, track }) {
 
 // 제2전공 입력 칸. 이수 유형에 따라 두 가지 방식으로 보여준다.
 //  - 복수전공: 이수 기준이 학과마다 달라서, 학과에 확인한 뒤 "충족했어요"를 직접 체크한다.
-//  - 부전공: 제2전공에서 이수한 학점(기본이수 / 교과교육 / 전체)을 직접 입력한다.
+//  - 부전공: 제2전공에서 이수한 학점(기본이수 / 전체)을 직접 입력한다.
+// 두 방식 모두 교과교육·특수교육 교육과정 과목 영역(SecondMajorCourseAreas)을 함께 보여준다.
 // - state, onChange: 학생 입력 상태와 변경 함수
 export default function SecondMajorPanel({ state, onChange }) {
   const track = getTrack(state.trackId);
@@ -199,50 +202,56 @@ export default function SecondMajorPanel({ state, onChange }) {
   // 복수전공
   if (secondMajor.selfCheck) {
     return (
-      <section className="card">
-        <h2>제2전공 이수 확인</h2>
-        <div className="notice info">{secondMajor.notice}</div>
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={state.secondMajorConfirmed}
-            onChange={(e) => onChange({ secondMajorConfirmed: e.target.checked })}
-          />
-          <span>제2전공 학과에 확인했고, 이수 기준을 충족했어요</span>
-        </label>
-      </section>
+      <>
+        <section className="card">
+          <h2>제2전공 이수 확인</h2>
+          <div className="notice info">{secondMajor.notice}</div>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={state.secondMajorConfirmed}
+              onChange={(e) => onChange({ secondMajorConfirmed: e.target.checked })}
+            />
+            <span>제2전공 학과에 확인했고, 이수 기준을 충족했어요</span>
+          </label>
+        </section>
+        <SecondMajorCourseAreas state={state} onChange={onChange} />
+      </>
     );
   }
 
   // 부전공: 입력 항목과 필요 학점
   const fields = [
     { key: "basic", label: "기본이수과목 학점", required: secondMajor.basicCredits },
-    { key: "subjectEducation", label: "교과교육영역 학점", required: secondMajor.subjectEducationCredits },
     { key: "total", label: "제2전공 전체 학점", required: secondMajor.credits },
   ];
 
   return (
-    <section className="card">
-      <h2>제2전공(부전공) 이수 학점</h2>
-      <p className="help">제2전공 학과에서 이수한 학점을 입력하세요.</p>
+    <>
+      <section className="card">
+        <h2>제2전공(부전공) 이수 학점</h2>
+        <p className="help">제2전공 학과에서 이수한 학점을 입력하세요.</p>
 
-      {fields.map((field) => (
-        <label key={field.key} className="field">
-          <span>
-            {field.label} <span className="meta">({field.required}학점 이상)</span>
-          </span>
-          <input
-            className="input"
-            type="number"
-            min="0"
-            inputMode="numeric"
-            value={state.secondMajorCredits[field.key]}
-            onChange={(e) =>
-              onChange({ secondMajorCredits: { ...state.secondMajorCredits, [field.key]: Math.max(0, Number(e.target.value) || 0) } })
-            }
-          />
-        </label>
-      ))}
-    </section>
+        {fields.map((field) => (
+          <label key={field.key} className="field">
+            <span>
+              {field.label} <span className="meta">({field.required}학점 이상)</span>
+            </span>
+            <input
+              className="input"
+              type="number"
+              min="0"
+              inputMode="numeric"
+              value={state.secondMajorCredits[field.key]}
+              onChange={(e) =>
+                onChange({ secondMajorCredits: { ...state.secondMajorCredits, [field.key]: Math.max(0, Number(e.target.value) || 0) } })
+              }
+            />
+          </label>
+        ))}
+        <p className="help">전체 학점에는 아래 교육과정영역을 빼고 입력하세요. 체크하면 자동으로 더해요.</p>
+      </section>
+      <SecondMajorCourseAreas state={state} onChange={onChange} />
+    </>
   );
 }
