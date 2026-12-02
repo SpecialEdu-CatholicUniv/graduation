@@ -24,7 +24,7 @@ export default function SpecialEducationPage({ requirement, result, state, onCha
 
   // 직업교육을 쓰지 않는 유형(부전공, 복수전공-특수 2전공)은 표시과목 화면이 없어서,
   // 직업교육의 중복과목(직업재활개론 등)을 "그 외 특수교육 과목"과 똑같이 이 화면에서 체크한다.
-  // ("필수"는 직업교육 표시과목 기준이라 이 유형에서는 필수 표시를 숨긴다)
+  // ("필수"는 직업교육 기준이라 이 유형에서는 필수 표시를 숨긴다)
   const jobCoursesAsSpecial = track.usesJobEducation
     ? []
     : majorCourses
@@ -33,7 +33,7 @@ export default function SpecialEducationPage({ requirement, result, state, onCha
   const otherCourses = [...specialOnlyOtherCourses, ...jobCoursesAsSpecial];
 
   // 진단평가 한 줄을 만든다.
-  //  - 표시과목(직업교육)에서 이미 선택했다면: 취소선 + 안내를 보여주고 여기서는 체크할 수 없다.
+  //  - 직업교육에서 이미 선택했다면: 취소선 + 안내를 보여주고 여기서는 체크할 수 없다.
   //    (이 경우 맨 아래 "중복과목 현황"에 중복과목으로 들어간다)
   //  - 그렇지 않으면: 여기서 체크할 수 있고, 체크하면 특수교육 기본이수로 선택한 것이 된다.
   function renderDiagnosis(course) {

@@ -1,5 +1,5 @@
 // 버튼 안에 쓰는 작은 아이콘 모음. (선으로 그린 단순한 아이콘이라 글자 색을 그대로 따라간다)
-// - name: 아이콘 이름 ("arrowLeft" | "home" | "external" | "sun" | "moon" | "check" | "plus" | "minus" | "close" | "chevronDown")
+// - name: 아이콘 이름 ("arrowLeft" | "home" | "external" | "sun" | "moon" | "check" | "plus" | "minus" | "close" | "chevronDown" | "help")
 // - size: 크기(px)
 const paths = {
   arrowLeft: <path d="M15 18l-6-6 6-6" />,
@@ -28,6 +28,13 @@ const paths = {
   minus: <path d="M5 12h14" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   chevronDown: <path d="M6 9l6 6 6-6" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.2a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2 1-1.2 1.9" />
+      <path d="M12 17h.01" />
+    </>
+  ),
 };
 
 export default function Icon({ name, size = 16 }) {

@@ -9,8 +9,9 @@ import Icon from "./Icon.jsx";
 // - onClose: 닫기 (X 버튼, 바깥 영역 클릭, Esc 키)
 // - toolbar: 목록 위에 고정해서 보여줄 내용 (선택)
 // - footer: 맨 아래에 고정해서 보여줄 내용, 예: 추가/닫기 버튼 (선택)
-// 열려 있는 동안에는 뒤쪽 화면이 스크롤되지 않게 막는다.
-export default function Modal({ title, onClose, toolbar = null, footer = null, children }) {
+// - className: 창에 덧붙일 CSS 클래스, 예: 테두리 색을 바꾸는 "modal-pink" (선택)
+// 열려 있는 동안에는 뒤쪽 화면이 스크롤되지 않게 막는다. (이때 스크롤바가 사라져도 화면이 움직이지 않게 여백으로 채운다)
+export default function Modal({ title, onClose, toolbar = null, footer = null, className = "", children }) {
   const dialogRef = useRef(null);
 
   // 부모 화면이 다시 그려질 때마다 onClose 함수가 새로 만들어지므로, 최신 함수를 ref에 담아 두고
@@ -25,8 +26,16 @@ export default function Modal({ title, onClose, toolbar = null, footer = null, c
     }
     document.addEventListener("keydown", handleKeyDown);
 
+    // 스크롤을 막으면 스크롤바가 사라져서 화면 폭이 넓어지고 페이지가 옆으로 움직여 보인다.
+    // 스크롤바가 있던 너비만큼 오른쪽 여백을 더해서 내용이 움직이지 않게 한다. (모바일처럼 스크롤바가 얹혀 보이는 환경은 너비가 0이다)
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
     const previousOverflow = document.body.style.overflow;
+    const previousPaddingRight = document.body.style.paddingRight;
     document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      const currentPaddingRight = parseFloat(getComputedStyle(document.body).paddingRight) || 0;
+      document.body.style.paddingRight = `${currentPaddingRight + scrollbarWidth}px`;
+    }
 
     // 키보드·스크린리더 사용자가 창 안으로 바로 들어가도록 포커스를 옮긴다. (이미 창 안에 포커스가 있으면 그대로 둔다)
     const dialog = dialogRef.current;
@@ -35,6 +44,7 @@ export default function Modal({ title, onClose, toolbar = null, footer = null, c
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
+      document.body.style.paddingRight = previousPaddingRight;
     };
   }, []);
 
@@ -43,7 +53,7 @@ export default function Modal({ title, onClose, toolbar = null, footer = null, c
     <div className="modal-backdrop" onClick={onClose}>
       <div
         ref={dialogRef}
-        className="modal"
+        className={`modal ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-label={title}

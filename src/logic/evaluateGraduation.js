@@ -17,6 +17,12 @@ import { evaluateBasicLiberal, evaluateCoreLiberal, evaluateForeignLanguage, eva
 import { evaluateTeaching } from "./teaching.js";
 import { evaluateGradeAverages } from "./grades.js";
 
+// 제2전공 요건의 제목. 학과를 골랐으면 어느 학과인지 적는다. 예: "제2전공 (국사학과 확인)"
+function secondMajorTitle(secondMajor) {
+  if (secondMajor.byDepartment) return `제2전공 (${secondMajor.department.department} 확인)`;
+  return "제2전공 이수 (학과 확인)";
+}
+
 // 모든 졸업 요건을 판정한다.
 // - state: studentState.js 의 createInitialState 로 만든 학생 입력 상태
 // - 반환: {
@@ -44,7 +50,7 @@ export function evaluateGraduation(state) {
   // 직업교육 + 제2전공(복수전공)이면 표시과목과 별개로 제2전공 요건이 하나 더 필요하다.
   const extraSecondMajorRequirements =
     jobEducation !== null && secondMajor !== null
-      ? [{ id: "secondMajor", title: "제2전공 이수 (학과 확인)", ...wrap(secondMajor) }]
+      ? [{ id: "secondMajor", title: secondMajorTitle(secondMajor), ...wrap(secondMajor) }]
       : [];
 
   const requirements = [
@@ -64,12 +70,12 @@ export function evaluateGraduation(state) {
     { id: "coreLiberal", title: "중핵교양", ...wrap(evaluateCoreLiberal(state)) },
     ...foreignLanguageRequirements,
     { id: "majorBasic", title: "전공기초", ...wrap(evaluateMajorBasic(state)) },
-    { id: "subjectArea", title: track.usesJobEducation ? "표시과목(직업교육)" : "표시과목(제2전공)", ...wrap(subjectArea) },
+    { id: "subjectArea", title: track.usesJobEducation ? "직업교육" : "표시과목(제2전공)", ...wrap(subjectArea) },
     ...extraSecondMajorRequirements,
     { id: "specialEducation", title: "특수교육", ...wrap(evaluateSpecialEducation(state, sides)) },
     {
       id: "majorCredits",
-      title: track.usesJobEducation ? "특수교육 + 표시과목 학점" : "특수교육 학점",
+      title: track.usesJobEducation ? "특수교육 + 직업교육 학점" : "특수교육 학점",
       ...wrap(evaluateMajorCredits(state, sides)),
     },
     { id: "teaching", title: "교직과정", ...wrap(evaluateTeaching(state)) },

@@ -9,6 +9,7 @@ import { getBasicLiberalCourses } from "./liberalArts.js";
 import { isBasicCourse } from "./major.js";
 import { getTrack, isCourseAvailableForTrack, sumCredits } from "./utils.js";
 import { evaluateGradeAverages } from "./grades.js";
+import { evaluateSecondMajorBasic, findSecondMajorDepartment, hasDepartmentChecklist, listCheckedCourseNames } from "./secondMajorCourses.js";
 
 // 영역 안에서의 분류 이름
 const MAJOR_GROUP_LABELS = {
@@ -99,11 +100,26 @@ export function buildCourseOverview(state, result) {
       if (alsoInSpecial.has(course.code)) tags.push("중복과목");
       return { name: course.name, detail: [`${course.credits}학점`, ...tags].join(" · "), credits: course.credits };
     });
-    sections.push({ id: "subjectArea", title: "표시과목(직업교육)", summary: summarizeCourses(jobItems), items: jobItems });
+    sections.push({ id: "subjectArea", title: "직업교육", summary: summarizeCourses(jobItems), items: jobItems });
   }
 
   // ----- 제2전공 -----
-  if (track.secondMajor?.selfCheck) {
+  if (track.secondMajor && hasDepartmentChecklist(state)) {
+    // 제2전공 학과를 고른 경우: 체크한 기본이수과목과 총 이수학점을 보여준다.
+    const department = findSecondMajorDepartment(state.secondMajorDepartment);
+    const checkedNames = listCheckedCourseNames(state);
+    sections.push({
+      id: "secondMajor",
+      title: `제2전공(${department.department})`,
+      summary: `기본이수 ${evaluateSecondMajorBasic(state).earnedCredits}학점 · 총 ${state.secondMajorCredits.total}학점`,
+      items: [
+        ...(state.secondMajorRequirementsMet ? [{ name: "제2전공 졸업요건(졸업시험 등) 충족", detail: "확인 완료", credits: 0 }] : []),
+        ...(state.secondMajorConfirmed ? [{ name: "제2전공 졸업 가능 여부를 학과 사무실에서 확인받음", detail: "확인 완료", credits: 0 }] : []),
+        ...checkedNames.map((name) => ({ name, detail: "기본이수", credits: 0 })),
+        { name: "제2전공 총 이수학점", detail: `${state.secondMajorCredits.total} / ${state.secondMajorRequiredTotal || "기준 미입력"}학점`, credits: 0 },
+      ],
+    });
+  } else if (track.secondMajor?.selfCheck) {
     sections.push({
       id: "secondMajor",
       title: "제2전공",

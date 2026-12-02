@@ -6,6 +6,7 @@
 // ============================================================
 
 import { TOTAL_REQUIRED_CREDITS, countRequirements } from "../rules/requirements.js";
+import { getTrack } from "./utils.js";
 
 // 입학년도나 이수 유형을 바꾸려면 "처음으로"를 눌러 입력을 모두 지우고 다시 시작한다.
 // (일부만 남기면 학번·이수 유형에 맞지 않는 입력이 섞일 수 있어서 이렇게 한다.)
@@ -13,7 +14,8 @@ import { TOTAL_REQUIRED_CREDITS, countRequirements } from "../rules/requirements
 // 새 학생 입력 상태를 만든다.
 // - admissionYear: 입학년도 (예: 2023)
 // - trackId: 이수 유형 id (기본값: 제1전공심화)
-export function createInitialState(admissionYear, trackId = "first-major") {
+// - secondMajorDepartment: 부전공·복수전공에서 고른 제2전공 학과(표시과목) id. 고르지 않았으면 null
+export function createInitialState(admissionYear, trackId = "first-major", secondMajorDepartment = null) {
   return {
     admissionYear,
     trackId,
@@ -62,10 +64,30 @@ export function createInitialState(admissionYear, trackId = "first-major") {
     secondMajorBasicDone: false,
 
     // 부전공: 학생이 직접 입력하는 제2전공 이수 학점
-    secondMajorCredits: { basic: 0, subjectEducation: 0, total: 0 },
+    // 제2전공 학과를 고른 경우 total(내가 이수한 제2전공 학점)의 처음 값은 이수 유형별 기준과 같다. (부전공 38, 복수전공 50)
+    secondMajorCredits: {
+      basic: 0,
+      subjectEducation: 0,
+      total: secondMajorDepartment ? (getTrack(trackId)?.secondMajor?.defaultTotalCredits ?? 0) : 0,
+    },
 
     // 복수전공: 제2전공 학과에 이수 기준을 확인하고 충족했다고 직접 체크했는지
+    // (제2전공 학과를 고르지 않은 경우에만 쓴다. 학과를 고르면 아래 기본이수 체크리스트로 판정한다)
     secondMajorConfirmed: false,
+
+    // 제2전공 졸업요건(졸업시험 등) 충족 여부. 학과를 고른 경우 반드시 체크해야 이수로 판정한다.
+    secondMajorRequirementsMet: false,
+
+    // 제2전공 학과(표시과목) id. 예: "일반사회". 시작 화면의 학과 선택 창에서 고른다. (없으면 null)
+    secondMajorDepartment,
+
+    // 제2전공 기본이수과목 체크 목록. 예: { "3|정치학개론": true }  (키 만드는 법: secondMajorCourses.js 의 makeCourseKey)
+    secondMajorChecked: {},
+
+    // 제2전공 총 이수학점 기준. 학과마다 달라서 학생이 고칠 수 있고, 처음에는 이수 유형별 기본값이다. (부전공 38, 복수전공 50)
+    // 학생이 지워서 0이 되면 입력하지 않은 상태(화면에서는 빈 칸)이고, 0이면 총 이수학점은 항상 미이수로 판정한다.
+    // (학생이 이수한 학점은 secondMajorCredits.total 에 입력한다. 학과를 고르면 처음 값은 위 기준과 같다)
+    secondMajorRequiredTotal: getTrack(trackId)?.secondMajor?.defaultTotalCredits ?? 0,
 
     // 횟수로 확인하는 항목. 기본값은 각 요건을 채운 횟수(적성검사 2, 심폐소생술 2, 성인지교육 4, 마약류 검사 1)이다.
     // 매번 입력하는 수고를 줄이기 위해서이고, 화면에서 "실제로 채웠는지 꼭 확인하라"는 경고를 함께 보여준다.

@@ -3,8 +3,8 @@
 가톨릭대학교 특수교육과 학생이 **졸업 요건을 스스로 점검**할 수 있는 웹 앱입니다.
 학과에서 스프레드시트로 운영하던 자가체크 리스트를 웹으로 옮기고, 입학년도·이수 유형별로 달라지는 복잡한 규칙을 자동으로 판정하도록 만들었습니다.
 
-- **데모**: <https://journeyss-dev.github.io/graduation/>
-- **HTML 한 파일 버전** (내려받아 오프라인 사용): <https://journeyss-dev.github.io/graduation/graduation.html>
+- **데모**: <https://specialedu-catholicuniv.github.io/graduation/>
+- **HTML 한 파일 버전** (내려받아 오프라인 사용): <https://specialedu-catholicuniv.github.io/graduation/graduation.html>
 - **기술**: React · JavaScript · Vite · GitHub Actions / Pages
 - **개발 방식**: 요구사항 정의와 검증은 제가, 구현은 AI(Claude)와 단계별로 협업했습니다. ([개발 과정](#개발-과정과-ai-활용) 참고)
 

@@ -34,6 +34,7 @@ export function summarizeRequirement(requirement) {
       return summarizeSubjectArea(detail);
 
     case "secondMajor":
+      if (detail.byDepartment) return summarizeSubjectArea(detail);
       return completed ? "학과 확인 완료" : "제2전공 학과에 문의해서 확인해 주세요";
 
     case "specialEducation":
@@ -55,9 +56,9 @@ export function summarizeRequirement(requirement) {
 
 // ===== 아직 남은 일 =====
 
-// 목표에 못 미치면 "○○ N학점 더 필요" 문구를, 충분하면 null을 돌려준다.
+// 목표에 못 미치면 "○○ N학점"(부족한 만큼) 문구를, 충분하면 null을 돌려준다.
 function shortOf(label, value, target, unit) {
-  return value < target ? `${label} ${target - value}${unit} 더 필요` : null;
+  return value < target ? `${label} ${target - value}${unit}` : null;
 }
 
 // 미이수 요건 하나에 대해 "무엇이 부족한지"를 문장 목록으로 돌려준다. (이수한 요건이면 빈 목록)
@@ -76,7 +77,7 @@ export function describeShortfalls(requirement) {
       break;
 
     case "basicLiberal":
-      if (detail.missing.length > 0) lines.push(`아직 안 들은 과목: ${detail.missing.join(", ")}`);
+      if (detail.missing.length > 0) lines.push(`과목: ${detail.missing.join(", ")}`);
       else lines.push("기초교양 과목 목록이 비어 있어요");
       break;
 
@@ -93,9 +94,9 @@ export function describeShortfalls(requirement) {
       break;
 
     case "majorBasic":
-      if (!detail.requiredCourseChecked) lines.push("장애의이해와재활 미이수");
-      for (const slot of detail.slots) if (!slot.completed) lines.push(`${slot.label} 과목 미이수`);
-      if (!detail.secondMajorBasicDone) lines.push("복수전공 전공기초 과목 미이수");
+      if (!detail.requiredCourseChecked) lines.push("장애의이해와재활");
+      for (const slot of detail.slots) if (!slot.completed) lines.push(`${slot.label} 과목`);
+      if (!detail.secondMajorBasicDone) lines.push("복수전공 전공기초 과목");
       break;
 
     case "subjectArea":
@@ -104,7 +105,7 @@ export function describeShortfalls(requirement) {
       break;
 
     case "specialEducation":
-      if (detail.missingRequired.length > 0) lines.push(`필수 과목 미이수: ${detail.missingRequired.join(", ")}`);
+      if (detail.missingRequired.length > 0) lines.push(`필수: ${detail.missingRequired.join(", ")}`);
       lines.push(shortOf("기본이수과목", detail.basicCourseCount, specialEducation.basicCourses, "과목"));
       lines.push(shortOf("전체 학점", detail.totalCredits, specialEducation.totalCredits, "학점"));
       break;
@@ -114,7 +115,7 @@ export function describeShortfalls(requirement) {
       break;
 
     case "teaching":
-      if (detail.missingRequired.length > 0) lines.push(`필수 과목 미이수: ${detail.missingRequired.join(", ")}`);
+      if (detail.missingRequired.length > 0) lines.push(`필수: ${detail.missingRequired.join(", ")}`);
       lines.push(shortOf("교직소양", detail.literacyCredits, teaching.literacyCredits, "학점"));
       lines.push(shortOf("교직이론", detail.theoryCredits, teaching.theoryCredits, "학점"));
       lines.push(shortOf("교육실습", detail.practiceCourseCount, detail.requiredPractice.courses, "과목"));
@@ -133,6 +134,21 @@ export function describeShortfalls(requirement) {
 
 // 표시과목·제2전공 요건의 부족한 점을 이수 유형에 맞게 정리한다.
 function describeSubjectAreaShortfalls(detail) {
+  // 제2전공 학과를 고른 경우: 기본이수 항목, 총 이수학점(, 부전공은 교과교육영역)
+  if (detail.byDepartment) {
+    return [
+      detail.requirementsMet ? null : "제2전공 졸업요건(졸업시험 등) 충족 체크가 필요해요",
+      detail.basic.missingRequired.length > 0 ? `제2전공 필수: ${detail.basic.missingRequired.join(", ")}` : null,
+      shortOf("제2전공 기본이수", detail.basic.earnedCredits, detail.basic.requiredCredits, "학점"),
+      detail.requiredTotal > 0
+        ? shortOf("제2전공 총 이수학점", detail.earnedTotal, detail.requiredTotal, "학점")
+        : "제2전공 총 이수학점 기준을 입력해 주세요",
+      detail.requiredSubjectEducation > 0
+        ? shortOf("제2전공 교과교육", detail.enteredSubjectEducation, detail.requiredSubjectEducation, "학점")
+        : null,
+    ];
+  }
+
   if (detail.selfCheck) return ["제2전공 학과에 이수 기준을 확인해 주세요"];
 
   if (detail.entered) {
@@ -144,11 +160,11 @@ function describeSubjectAreaShortfalls(detail) {
   }
 
   return [
-    detail.missingRequired.length > 0 ? `필수 과목 미이수: ${detail.missingRequired.join(", ")}` : null,
+    detail.missingRequired.length > 0 ? `필수: ${detail.missingRequired.join(", ")}` : null,
     shortOf("기본이수과목", detail.basicCourseCount, jobEducation.basicCourses, "과목"),
     shortOf("교과교육영역", detail.subjectEducationCredits, jobEducation.subjectEducationCredits, "학점"),
     shortOf("교육과정영역", detail.curriculumCredits, jobEducation.curriculumCredits, "학점"),
-    shortOf("표시과목 전체", detail.totalCredits, jobEducation.totalCredits, "학점"),
+    shortOf("직업교육 전체", detail.totalCredits, jobEducation.totalCredits, "학점"),
   ];
 }
 
@@ -157,6 +173,12 @@ function describeSubjectAreaShortfalls(detail) {
 //  - 복수전공(직접 체크): 학과 확인 여부
 //  - 부전공: 입력한 제2전공 학점
 function summarizeSubjectArea(detail) {
+  if (detail.byDepartment && !detail.requirementsMet) return `${detail.department.department} 졸업요건(졸업시험 등) 충족 체크 필요`;
+  if (detail.byDepartment && detail.confirmed) return `${detail.department.department} 사무실 확인 완료`;
+  if (detail.byDepartment) {
+    const totalText = detail.requiredTotal > 0 ? `${detail.earnedTotal} / ${detail.requiredTotal}학점` : "총 학점 기준 미입력";
+    return `${detail.department.department} 기본이수 ${detail.basic.earnedCredits} / ${detail.basic.requiredCredits}학점 · ${totalText}`;
+  }
   if (detail.selfCheck) {
     return detail.completed ? "학과 확인 완료" : "제2전공 학과에 문의해서 확인해 주세요";
   }

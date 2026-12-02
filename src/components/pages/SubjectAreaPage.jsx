@@ -79,12 +79,12 @@ export default function SubjectAreaPage({ requirement, result, state, onChange, 
         <StatusLine label="기본이수 학점" value={detail.basicCredits} target={jobEducation.basicCredits} unit="학점" />
         <StatusLine label="교과교육영역" value={detail.subjectEducationCredits} target={jobEducation.subjectEducationCredits} unit="학점" />
         <StatusLine label="교육과정영역" value={detail.curriculumCredits} target={jobEducation.curriculumCredits} unit="학점" />
-        <StatusLine label="표시과목 전체" value={detail.totalCredits} target={jobEducation.totalCredits} unit="학점" />
+        <StatusLine label="직업교육 전체" value={detail.totalCredits} target={jobEducation.totalCredits} unit="학점" />
         {detail.missingRequired.length > 0 && (
           <div className="notice warn">아직 이수하지 않은 필수 과목: {detail.missingRequired.join(", ")}</div>
         )}
         <p className="help">
-          표시과목은 교육부 지침으로는 38학점이지만, 과목이 모두 3학점이라 학과 내규에 따라 39학점을 이수합니다.
+          직업교육은 교육부 지침으로는 38학점이지만, 과목이 모두 3학점이라 학과 내규에 따라 39학점을 이수합니다.
         </p>
       </section>
 

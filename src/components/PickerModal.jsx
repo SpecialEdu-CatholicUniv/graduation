@@ -16,6 +16,8 @@ import Icon from "./Icon.jsx";
 // - hint: 목록 위(검색 칸 위)에 작은 글씨로 보여줄 안내 (선택)
 // - emptyText: 항목이 하나도 없을 때 안내 글
 // - confirmLabel: 확인 후 선택 방식으로 쓸 때 확인 버튼 글자 (예: "추가")
+// - searchPlaceholder: 검색 칸에 흐리게 보일 안내 글 (기본: "과목 이름으로 검색")
+// - className: 창에 덧붙일 CSS 클래스, 예: 분홍 테두리 "modal-pink" (선택)
 export default function PickerModal({
   title,
   options,
@@ -26,6 +28,8 @@ export default function PickerModal({
   hint = "",
   emptyText = "선택할 수 있는 항목이 없어요",
   confirmLabel = "",
+  searchPlaceholder = "과목 이름으로 검색",
+  className = "",
 }) {
   const [query, setQuery] = useState("");
   const [pendingValue, setPendingValue] = useState(value); // 확인 후 선택 방식에서 눌러 둔 항목
@@ -62,7 +66,7 @@ export default function PickerModal({
           <input
             className="input full"
             type="search"
-            placeholder="과목 이름으로 검색"
+            placeholder={searchPlaceholder}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             autoFocus
@@ -82,7 +86,7 @@ export default function PickerModal({
   ) : null;
 
   return (
-    <Modal title={title} onClose={onClose} toolbar={toolbar} footer={footer}>
+    <Modal title={title} onClose={onClose} toolbar={toolbar} footer={footer} className={className}>
       {options.length === 0 && <p className="help">{emptyText}</p>}
       {options.length > 0 && visibleOptions.length === 0 && <p className="help">검색 결과가 없어요</p>}
 

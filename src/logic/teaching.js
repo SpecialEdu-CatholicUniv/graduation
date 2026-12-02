@@ -3,7 +3,7 @@
 // 교직소양 6학점 + 교직이론 12학점 + 교육실습 + 횟수 요건(적성검사, 심폐소생술 등)
 // ============================================================
 
-import { teachingCourses, teachingExclusiveGroups } from "../rules/courses.js";
+import { teachingCourses, teachingExclusiveGroups, teachingRequiredChoiceGroups } from "../rules/courses.js";
 import { teaching, countRequirements } from "../rules/requirements.js";
 import { getTrack, isCourseAvailableForTrack, isCourseRequired, sumCredits } from "./utils.js";
 
@@ -59,9 +59,21 @@ export function evaluateTeaching(state) {
   const practice = counted.filter((course) => course.group === "practice");
 
   // 필수 교직 과목(특수교육학개론, 학교폭력예방 등) 중 아직 체크하지 않은 것
-  const missingRequired = teachingCourses
-    .filter((course) => isCourseRequired(course, state.admissionYear) && !state.checkedCourses[course.code])
-    .map((course) => course.name);
+  // - 이 이수 유형에서 쓰지 않는 과목은 제외한다. (예: 제2전공 학교현장실습은 복수전공에서만 필수)
+  // - 교직실무처럼 "둘 중 하나"가 필수인 묶음은 둘 다 체크하지 않았을 때만 미이수로 본다.
+  const missingRequired = [
+    ...teachingCourses
+      .filter(
+        (course) =>
+          isCourseRequired(course, state.admissionYear) &&
+          isCourseAvailableForTrack(course, state.trackId) &&
+          !state.checkedCourses[course.code],
+      )
+      .map((course) => course.name),
+    ...teachingRequiredChoiceGroups
+      .filter((group) => !group.codes.some((code) => state.checkedCourses[code]))
+      .map((group) => group.name),
+  ];
 
   const literacyCredits = sumCredits(literacy);
   const theoryCredits = sumCredits(theory);

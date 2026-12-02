@@ -12,6 +12,7 @@
 import { majorCourses } from "../rules/courses.js";
 import { specialEducation, jobEducation, duplication } from "../rules/requirements.js";
 import { getTrack, sumCredits } from "./utils.js";
+import { evaluateSecondMajorBasic, findSecondMajorDepartment, hasDepartmentChecklist } from "./secondMajorCourses.js";
 
 // "특수교육대상학생진단및평가": 특수교육/직업교육 기본이수 중 한쪽을 골라서 이수하는 특별 과목
 //  - 특수교육 기본이수로 선택 → 특수교육에서만 인정 (직업교육에는 들어가지 않음)
@@ -182,6 +183,9 @@ export function evaluateSecondMajor(state) {
   const track = getTrack(state.trackId);
   if (!track.secondMajor) return null;
 
+  // 제2전공 학과를 골랐으면 그 학과의 기본이수 체크리스트와 총 이수학점으로 판정한다.
+  if (hasDepartmentChecklist(state)) return evaluateSecondMajorByDepartment(state, track);
+
   if (track.secondMajor.selfCheck) {
     return { completed: state.secondMajorConfirmed === true, selfCheck: true, notice: track.secondMajor.notice };
   }
@@ -215,5 +219,45 @@ export function evaluateMajorCredits(state, sides) {
     transcriptCredits,
     requiredCredits: track.majorCredits,
     duplicatedCredits: sides.duplication.credits,
+  };
+}
+
+// 제2전공 학과를 고른 경우의 판정.
+//  1) 기본이수과목: 엑셀 기준 항목을 모두 채웠는가 (체크리스트)
+//  2) 총 이수학점: 학과마다 기준이 달라서, 학생이 입력한 "기준 학점" 이상을 이수했는가
+//  3) 부전공만: 교과교육영역 학점도 학교 기준(8학점) 이상이어야 한다. (엑셀에 없는 영역이라 학점으로 직접 입력)
+// 기준 학점을 아직 입력하지 않았으면(0) 총 이수학점은 미이수로 본다.
+function evaluateSecondMajorByDepartment(state, track) {
+  const department = findSecondMajorDepartment(state.secondMajorDepartment);
+  const basic = evaluateSecondMajorBasic(state);
+
+  const requiredTotal = state.secondMajorRequiredTotal ?? 0;
+  const earnedTotal = state.secondMajorCredits.total;
+  const totalCompleted = requiredTotal > 0 && earnedTotal >= requiredTotal;
+
+  // 교과교육영역은 부전공(secondMajor.subjectEducationCredits가 있는 유형)에만 있다.
+  const requiredSubjectEducation = track.secondMajor.subjectEducationCredits ?? 0;
+  const enteredSubjectEducation = state.secondMajorCredits.subjectEducation;
+  const subjectEducationCompleted = enteredSubjectEducation >= requiredSubjectEducation;
+
+  // 학과에서 이수를 확인받았다고 학생이 체크하면 나머지 입력과 상관없이 이수로 처리한다.
+  const confirmed = state.secondMajorConfirmed === true;
+
+  // 졸업요건(졸업시험 등) 충족은 필수 체크: 위 확인이나 학점이 충분해도 이 체크가 없으면 이수로 보지 않는다.
+  const requirementsMet = state.secondMajorRequirementsMet === true;
+
+  return {
+    completed: requirementsMet && (confirmed || (basic.completed && totalCompleted && subjectEducationCompleted)),
+    confirmed,
+    requirementsMet,
+    byDepartment: true,
+    department,
+    basic,
+    requiredTotal,
+    earnedTotal,
+    totalCompleted,
+    requiredSubjectEducation,
+    enteredSubjectEducation,
+    subjectEducationCompleted,
   };
 }

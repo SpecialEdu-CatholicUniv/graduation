@@ -80,6 +80,12 @@ export default function App() {
     setState(importedState);
   }
 
+  // 시작 화면에서 "시작하기"를 눌렀을 때: 선택한 값으로 입력 상태를 만든다. (이후 졸업 요건 현황 화면이 보인다)
+  // 제2전공 학과는 현황 화면의 제2전공 요건(표시과목 또는 제2전공)을 눌러 체크한다.
+  function handleStart(year, trackId, secondMajorDepartment) {
+    setState(createInitialState(year, trackId, secondMajorDepartment));
+  }
+
   // 지금 보여줄 화면을 고른다.
   function renderScreen() {
     // 링크로 새로 접속했으면 항상 안내 화면부터 보여준다.
@@ -99,7 +105,7 @@ export default function App() {
 
     // 선택한 값으로 새 입력 상태를 만든다.
     if (state === null) {
-      return <SetupScreen onSubmit={(year, trackId) => setState(createInitialState(year, trackId))} />;
+      return <SetupScreen onSubmit={handleStart} />;
     }
 
     // 요건 체크 화면

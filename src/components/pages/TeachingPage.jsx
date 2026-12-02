@@ -2,7 +2,7 @@ import RequirementPage from "../RequirementPage.jsx";
 import CourseCheckRow from "../CourseCheckRow.jsx";
 import StatusLine from "../StatusLine.jsx";
 import { setCourseChecked, isChecked } from "../courseHelpers.js";
-import { teachingCourses, teachingExclusiveGroups } from "../../rules/courses.js";
+import { teachingCourses, teachingExclusiveGroups, teachingRequiredChoiceGroups } from "../../rules/courses.js";
 import { teaching, countRequirements } from "../../rules/requirements.js";
 import { isCourseAvailableForTrack, isCourseRequired } from "../../logic/utils.js";
 
@@ -19,11 +19,14 @@ export default function TeachingPage({ requirement, state, onChange, onBack }) {
     return group.some((otherCode) => otherCode !== code && isChecked(state, otherCode));
   }
 
-  // 교직실무 두 과목에 붙일 안내 문구. 하나를 체크하면 다른 하나는 선택할 수 없다는 점을 알려준다.
-  function noteForLiteracyCourse(code) {
-    if (!teachingExclusiveGroups.some((codes) => codes.includes(code))) return "";
-    if (isBlockedByExclusiveCourse(code)) return "(다른 교직실무를 선택해서 체크할 수 없어요)";
-    return code === "04718" ? "(이전 학번 이수자용 · 둘 중 하나만 선택)" : "(둘 중 하나만 선택)";
+  // "둘 중 하나"가 필수인 과목(교직실무)이면 true. 필수 표시를 붙이는 데 쓴다.
+  function isRequiredChoiceCourse(code) {
+    return teachingRequiredChoiceGroups.some((group) => group.codes.includes(code));
+  }
+
+  // 교직실무 두 과목 줄에 붙일 짧은 안내. "둘 중 하나만 이수"는 묶음 위의 제목에서 한 번만 알려주므로 여기서는 반복하지 않는다.
+  function noteForChoiceCourse(code) {
+    return code === "04718" ? "(이전 학번 이수자용)" : "";
   }
 
   // 횟수 요건 입력값을 바꾼다.
@@ -56,19 +59,42 @@ export default function TeachingPage({ requirement, state, onChange, onBack }) {
             <span className="meta">{section.hint}</span>
           </div>
           <ul className="check-list">
+            {/* 일반 과목: 교직실무처럼 "둘 중 하나"인 과목은 빼고 먼저 보여준다 */}
             {teachingCourses
-              .filter((course) => course.group === section.group)
+              .filter((course) => course.group === section.group && !isRequiredChoiceCourse(course.code))
               .map((course) => (
                 <li key={course.code}>
                   <CourseCheckRow
                     course={{ ...course, required: isCourseRequired(course, state.admissionYear) }}
                     checked={isChecked(state, course.code)}
                     onToggle={(value) => setCourseChecked(state, onChange, course.code, value)}
-                    disabled={isBlockedByExclusiveCourse(course.code)}
-                    note={noteForLiteracyCourse(course.code)}
                   />
                 </li>
               ))}
+
+            {/* "둘 중 하나는 필수"인 과목(교직실무)은 맨 아래에 구분선으로 묶는다. 필수·하나만 이수는 제목에서 한 번만 알려준다. */}
+            {teachingCourses.some((course) => course.group === section.group && isRequiredChoiceCourse(course.code)) && (
+              <li className="choice-group">
+                <p className="choice-caption">
+                  교직실무(특수교육) · 둘 중 하나만 이수 <span className="badge">필수</span>
+                </p>
+                <ul className="check-list">
+                  {teachingCourses
+                    .filter((course) => course.group === section.group && isRequiredChoiceCourse(course.code))
+                    .map((course) => (
+                      <li key={course.code}>
+                        <CourseCheckRow
+                          course={course}
+                          checked={isChecked(state, course.code)}
+                          onToggle={(value) => setCourseChecked(state, onChange, course.code, value)}
+                          disabled={isBlockedByExclusiveCourse(course.code)}
+                          note={noteForChoiceCourse(course.code)}
+                        />
+                      </li>
+                    ))}
+                </ul>
+              </li>
+            )}
           </ul>
         </section>
       ))}
@@ -89,7 +115,6 @@ export default function TeachingPage({ requirement, state, onChange, onBack }) {
                   course={course}
                   checked={isChecked(state, course.code)}
                   onToggle={(value) => setCourseChecked(state, onChange, course.code, value)}
-                  note={course.code === "05699" ? "(복수전공: 제2전공 교과)" : ""}
                 />
               </li>
             ))}

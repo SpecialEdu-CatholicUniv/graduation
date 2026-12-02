@@ -109,8 +109,13 @@ export const teachingCourses = [
   { code: "04714", name: "교육봉사활동", credits: 2, term: "3-2", group: "practice", required: true },
   { code: "04735", name: "학교현장실습(특수교육)", credits: 2, term: "4-1", group: "practice", required: true },
   // 복수전공(교직 복수): 제2전공 교과의 현장실습. 4-1·4-2학기 모두 가능해서 "4학년"으로만 표시한다.
-  { code: "05699", name: "학교현장실습", credits: 2, term: "4학년", group: "practice", onlyTracks: ["double-vocational", "double-special"] },
+  // 복수전공에서는 필수 과목이다. (onlyTracks 때문에 복수전공이 아닌 이수 유형에서는 필수로 보지 않는다)
+  { code: "05699", name: "학교현장실습 (복수전공: 제2전공 교과)", credits: 2, term: "4학년", group: "practice", required: true, onlyTracks: ["double-vocational", "double-special"] },
 ];
 
 // 둘 중 하나만 선택할 수 있는 교직 과목 묶음 (시트 비고: "하나만 체크")
 export const teachingExclusiveGroups = [["04718", "07160"]];
+
+// 묶음 중 하나는 반드시 이수해야 하는 필수 교직 과목. (2학점·1학점 교직실무 중 하나)
+// 한 과목이 아니라 "둘 중 하나"가 필수라서 course.required 대신 따로 둔다.
+export const teachingRequiredChoiceGroups = [{ name: "교직실무(특수교육)", codes: ["04718", "07160"] }];

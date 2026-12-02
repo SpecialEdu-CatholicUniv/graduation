@@ -63,8 +63,10 @@ export const duplication = {
 // 제2전공 이수 학점 기준은 학과마다 다르므로 이 앱이 판정하지 않는다.
 // 학생이 해당 학과에 확인한 뒤 "충족했다"고 직접 체크하는 방식(selfCheck)으로 처리한다.
 // requiresBasicCourses: 복수전공은 제2전공의 전공기초 과목도 이수해야 한다. (학점은 확인하지 않고 이수 여부만 체크)
+// defaultTotalCredits: 제2전공 총 이수학점 기준의 처음 입력값. 학과마다 달라서 학생이 고칠 수 있다. (복수전공은 50학점)
 const SECOND_MAJOR_ASK_DEPARTMENT = {
   selfCheck: true,
+  defaultTotalCredits: 50,
   requiresBasicCourses: true,
   notice: "제2전공 이수 기준은 학과마다 다릅니다. 제2전공 학과에 문의해서 확인해 주세요.",
 };
@@ -81,7 +83,7 @@ export const tracks = [
     id: "first-major",
     label: "제1전공심화",
     certificate: "특수학교(중등) 정교사(2급) 직업교육",
-    creditSummary: "특수교육 42학점 + 표시과목(직업교육) 39학점 (중복 15학점 제외, 성적표 기준 66학점 이상)",
+    creditSummary: "특수교육 42학점 + 직업교육 39학점 (중복 15학점 제외, 성적표 기준 66학점 이상)",
     usesJobEducation: true,
     majorCredits: 66,
     secondMajor: null,
@@ -94,14 +96,14 @@ export const tracks = [
     creditSummary: "특수교육 42학점 이상 + 제2전공 표시과목 38학점 이상",
     usesJobEducation: false,
     majorCredits: 42,
-    secondMajor: { credits: 38, subjectEducationCredits: 8, basicCredits: 21 },
+    secondMajor: { credits: 38, defaultTotalCredits: 38, subjectEducationCredits: 8, basicCredits: 21 },
     studentTeaching: { courses: 2, credits: 4 },
   },
   {
     id: "double-vocational",
     label: "복수전공이수 (직업교육 + 중등 2전공)",
     certificate: "특수학교(중등) 정교사(2급) 직업교육 + 중등학교 정교사(2급) '2전공 표시과목'",
-    creditSummary: "특수교육 42학점 + 표시과목(직업교육) 39학점 (성적표 기준 66학점 이상). 제2전공 이수 기준은 해당 학과에 문의",
+    creditSummary: "특수교육 42학점 + 직업교육 39학점 (성적표 기준 66학점 이상). 제2전공 이수 기준은 해당 학과에 문의",
     usesJobEducation: true,
     majorCredits: 66,
     secondMajor: SECOND_MAJOR_ASK_DEPARTMENT,

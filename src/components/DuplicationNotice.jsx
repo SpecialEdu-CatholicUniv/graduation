@@ -10,7 +10,7 @@ export default function DuplicationNotice({ duplication }) {
     <section className="card">
       <h2>중복과목 현황</h2>
       <p className="help">
-        표시과목(직업교육)에서 체크한 과목 중 (중복과목)으로 표시된 과목은 특수교육에도 함께 인정돼요.
+        직업교육에서 체크한 과목 중 (중복과목)으로 표시된 과목은 특수교육에도 함께 인정돼요.
         최대 {duplicationRule.maxCourses}과목 {duplicationRule.maxCredits}학점까지 인정됩니다.
       </p>
       <p className="result-line">
