@@ -26,8 +26,8 @@ function secondMajorTitle(secondMajor) {
 // 모든 졸업 요건을 판정한다.
 // - state: studentState.js 의 createInitialState 로 만든 학생 입력 상태
 // - 반환: {
-//     requirements: [{ id, title, completed, detail }, ...]  요건 9개
-//                   (2024학번 이후는 외국어 강의 이수가 추가되어 +1, 직업교육 + 복수전공도 +1)
+//     requirements: [{ id, title, completed, detail }, ...]  기본 요건 8개
+//                   (직업교육 유형은 전공 학점 +1, 직업교육 + 복수전공은 제2전공 +1, 2024학번 이후는 외국어 강의 이수 +1)
 //     completedCount, allCompleted,
 //     duplication  중복 인정 결과 (화면에서 한도 초과 경고에 사용)
 //     sides        특수교육 / 직업교육 쪽에서 인정된 과목 목록 (체크 내역 보기에 사용)
@@ -53,6 +53,12 @@ export function evaluateGraduation(state) {
       ? [{ id: "secondMajor", title: secondMajorTitle(secondMajor), ...wrap(secondMajor) }]
       : [];
 
+  // 요건 7 "특수교육 + 직업교육 학점"은 직업교육 유형에만 있다.
+  // 그 외 유형은 "특수교육" 요건의 전체 학점과 같은 내용이라 따로 보여주지 않는다.
+  const majorCreditsRequirements = track.usesJobEducation
+    ? [{ id: "majorCredits", title: "특수교육 + 직업교육 학점", ...wrap(evaluateMajorCredits(state, sides)) }]
+    : [];
+
   const requirements = [
     {
       id: "totalCredits",
@@ -73,11 +79,7 @@ export function evaluateGraduation(state) {
     { id: "subjectArea", title: track.usesJobEducation ? "직업교육" : "표시과목(제2전공)", ...wrap(subjectArea) },
     ...extraSecondMajorRequirements,
     { id: "specialEducation", title: "특수교육", ...wrap(evaluateSpecialEducation(state, sides)) },
-    {
-      id: "majorCredits",
-      title: track.usesJobEducation ? "특수교육 + 직업교육 학점" : "특수교육 학점",
-      ...wrap(evaluateMajorCredits(state, sides)),
-    },
+    ...majorCreditsRequirements,
     { id: "teaching", title: "교직과정", ...wrap(evaluateTeaching(state)) },
     {
       id: "certification",

@@ -187,7 +187,7 @@ test("부전공·복수전공(특수 2전공): 직업교육 중복과목은 일�
     assert.equal(special.detail.basicCourseCount, 9, "중복과목은 특수교육 기본이수로 세지 않는다");
     assert.equal(result.duplication.accepted.length, 0, "중복 인정 계산(5과목·15학점 한도)을 하지 않는다");
     assert.equal(result.duplication.overflow.length, 0);
-    assert.equal(findRequirement(result, "majorCredits").detail.transcriptCredits, 42);
+    assert.equal(findRequirement(result, "majorCredits"), undefined, "전공 학점 요건은 특수교육과 겹쳐서 없다");
   }
 });
 
