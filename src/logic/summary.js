@@ -20,6 +20,7 @@ export function summarizeRequirement(requirement) {
       return `${detail.earnedCredits} / ${detail.requiredCredits}학점`;
 
     case "foreignLanguage":
+      if (detail.allConfirmed) return "요건을 모두 만족했다고 체크함";
       if (detail.exempt) return "면제 또는 해외 이수로 충족";
       return `${detail.earnedCredits} / ${detail.requiredCredits}학점`;
 
@@ -142,8 +143,8 @@ function describeSubjectAreaShortfalls(detail) {
   // 제2전공 학과를 고른 경우: 기본이수 항목, 총 이수학점, 과목 영역
   if (detail.byDepartment) {
     const requirementsLine = detail.requirementsMet ? null : "제2전공 졸업요건(졸업시험 등) 충족 체크가 필요해요";
-    // 학과 사무실 확인은 기본이수·총 학점을 대신하므로, 남은 일은 졸업요건과 과목 영역뿐이다.
-    if (detail.confirmed) return [requirementsLine, ...areaLines];
+    // 학과 사무실 확인은 다른 항목을 모두 대신하므로 남은 일이 없다.
+    if (detail.confirmed) return [];
     return [
       requirementsLine,
       detail.basic.missingRequired.length > 0 ? `제2전공 필수: ${detail.basic.missingRequired.join(", ")}` : null,
@@ -179,12 +180,12 @@ function describeSubjectAreaShortfalls(detail) {
 //  - 복수전공(직접 체크): 학과 확인 여부
 //  - 부전공: 입력한 제2전공 학점
 function summarizeSubjectArea(detail) {
+  if (detail.byDepartment && detail.confirmed) return `${detail.department.department} 사무실 확인 완료`;
   if (detail.byDepartment && !detail.requirementsMet) return `${detail.department.department} 졸업요건(졸업시험 등) 충족 체크 필요`;
-  // 학과 확인은 받았지만 과목 영역 체크가 남은 경우
+  // 직접 체크 방식: 학과 확인은 했지만 과목 영역 체크가 남은 경우
   const areasPending = detail.subjectEducation?.completed === false || detail.specialCurriculum?.completed === false;
   if (detail.confirmed && areasPending) return "제2전공 필수 과목 체크 필요";
 
-  if (detail.byDepartment && detail.confirmed) return `${detail.department.department} 사무실 확인 완료`;
   if (detail.byDepartment) {
     const totalText = detail.requiredTotal > 0 ? `${detail.earnedTotal} / ${detail.requiredTotal}학점` : "총 학점 기준 미입력";
     return `${detail.department.department} 기본이수 ${detail.basic.earnedCredits} / ${detail.basic.requiredCredits}학점 · ${totalText}`;

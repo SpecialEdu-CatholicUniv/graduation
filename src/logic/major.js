@@ -180,6 +180,7 @@ export function evaluateJobEducation(state, sides) {
 //  - 복수전공(selfCheck): 이수 기준이 학과마다 달라서, 학생이 학과에 확인한 뒤 직접 체크한 값을 그대로 쓴다.
 //  - 부전공: 학생이 입력한 제2전공 학점을 기준과 비교한다.
 // 어느 방식이든 교과교육영역(과 해당 유형의 특수교육 교육과정영역) 과목을 모두 체크해야 이수이다.
+// (예외: 학과를 고른 화면에서 "학과 사무실 확인"을 체크하면 다른 항목과 상관없이 이수이다.)
 // 제2전공이 없는 이수 유형(제1전공심화)이면 null을 돌려준다.
 export function evaluateSecondMajor(state) {
   const track = getTrack(state.trackId);
@@ -242,14 +243,14 @@ function evaluateSecondMajorByDepartment(state, areas, areasCompleted) {
   const earnedTotal = evaluateSecondMajorTotal(state).total;
   const totalCompleted = requiredTotal > 0 && earnedTotal >= requiredTotal;
 
-  // 학과에서 이수를 확인받았다고 체크하면 기본이수·총 학점 입력과 상관없이 인정한다. (두 과목 영역은 예외)
+  // 학과 사무실에서 졸업 가능을 확인받았다고 체크하면 다른 항목의 체크·입력과 상관없이 이수로 인정한다.
   const confirmed = state.secondMajorConfirmed === true;
 
-  // 졸업요건(졸업시험 등) 충족은 필수 체크: 위 확인이나 학점이 충분해도 이 체크가 없으면 이수로 보지 않는다.
+  // 확인받지 않은 경우에는 졸업요건(졸업시험 등) 충족이 필수 체크이다: 학점이 충분해도 이 체크가 없으면 이수로 보지 않는다.
   const requirementsMet = state.secondMajorRequirementsMet === true;
 
   return {
-    completed: requirementsMet && areasCompleted && (confirmed || (basic.completed && totalCompleted)),
+    completed: confirmed || (requirementsMet && areasCompleted && basic.completed && totalCompleted),
     confirmed,
     requirementsMet,
     byDepartment: true,

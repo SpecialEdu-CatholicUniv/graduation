@@ -15,12 +15,13 @@ import {
 import { useState } from "react";
 import StatusLine from "./StatusLine.jsx";
 import Modal from "./Modal.jsx";
+import ConfirmCheckbox from "./ConfirmCheckbox.jsx";
 import Icon from "./Icon.jsx";
 import CreditStepper from "./CreditStepper.jsx";
 import SecondMajorCourseAreas from "./SecondMajorCourseAreas.jsx";
 
 // 이수한 학점을 체크한 과목의 학점보다 작게 입력했을 때의 안내
-const belowMinimumMessage = (minimum) => `체크한 과목 학점의 합이 ${minimum}학점 이상입니다.`;
+const belowMinimumMessage = (minimum) => `체크한 과목 학점의 합이 **${minimum}학점 이상**입니다.`;
 
 // 제2전공 학과를 고른 경우의 화면: 엑셀 기준 기본이수과목 체크리스트 + 총 이수학점 입력.
 //  - 과목이 하나뿐인 항목은 체크박스 한 줄, "중 택N" 항목은 N개를 고르도록 묶어서 보여준다.
@@ -111,12 +112,12 @@ function DepartmentChecklist({ state, onChange, track }) {
         <StatusLine label="기본이수 과목" value={basic.earnedCourses} target={basic.requiredCourses} unit="과목" />
         {basic.missingRequired.length > 0 && <div className="notice warn">필수: {basic.missingRequired.join(", ")}</div>}
 
-        {/* 학과 사무실에서 제2전공 졸업이 가능하다고 확인받았으면 체크한다. 체크하면 기본이수·학점 입력과 상관없이 인정한다. (교과교육·교육과정 과목 영역은 체크해야 한다) */}
+        {/* 학과 사무실에서 제2전공 졸업이 가능하다고 확인받았으면 체크한다. 체크하면 다른 항목과 상관없이 이수로 인정한다. */}
         <label className="check-row">
-          <input
-            type="checkbox"
+          <ConfirmCheckbox
             checked={state.secondMajorConfirmed === true}
-            onChange={(event) => onChange({ secondMajorConfirmed: event.target.checked })}
+            onChange={(isChecked) => onChange({ secondMajorConfirmed: isChecked })}
+            question="제2전공 졸업 가능이 **확실**한가요?"
           />
           <span>제2전공 졸업 가능 여부를 학과 사무실에서 확인받았습니다.</span>
         </label>
@@ -146,7 +147,7 @@ function DepartmentChecklist({ state, onChange, track }) {
         >
           {track.secondMajor.selfCheck && <p className="modal-help-text">{track.secondMajor.notice}</p>}
           <p className="modal-help-text">
-            기본이수과목은 {basic.requiredCredits}학점({basic.requiredCourses}과목)을 만족해야 합니다. 한 과목은 {BASIC_COURSE_CREDITS}학점이고, 여러 과목 중 선택하는 항목은 정해진 수만큼만 학점으로 인정돼요.
+            기본이수과목은 <strong>{basic.requiredCredits}학점({basic.requiredCourses}과목)</strong>을 만족해야 합니다. 한 과목은 {BASIC_COURSE_CREDITS}학점이고, 여러 과목 중 선택하는 항목은 정해진 수만큼만 학점으로 인정돼요.
           </p>
         </Modal>
       )}

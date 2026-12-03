@@ -445,3 +445,13 @@ test("외국어 강의 이수: DESIGN 영어 강의 \"(영어)\"는 외국어 �
   old.coreLiberalCourses = [{ area: "인문·사회", name: "X(영어)", credits: 3 }];
   assert.equal(findRequirement(evaluateGraduation(old), "foreignLanguage"), undefined);
 });
+
+test("외국어 강의: '요건을 모두 만족하였습니다'를 체크하면 학점과 상관없이 이수로 본다", () => {
+  const state = createInitialState(2024, "minor");
+  const requirement = () => findRequirement(evaluateGraduation(state), "foreignLanguage");
+  assert.equal(requirement().completed, false);
+
+  state.foreignLanguageAllConfirmed = true;
+  assert.equal(requirement().completed, true);
+  assert.equal(requirement().detail.allConfirmed, true);
+});

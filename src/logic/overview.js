@@ -80,6 +80,7 @@ export function buildCourseOverview(state, result) {
   const foreign = result.requirements.find((requirement) => requirement.id === "foreignLanguage")?.detail;
   if (foreign) {
     const foreignItems = [];
+    if (foreign.allConfirmed) foreignItems.push({ name: "외국어 강의 이수 요건을 모두 만족하였습니다", detail: "직접 체크", credits: 0 });
     if (foreign.exempt) foreignItems.push({ name: "면제 또는 해외 이수로 충족", detail: "직접 체크", credits: 0 });
     if (foreign.coreGlobalCredits > 0) foreignItems.push({ name: "중핵교양 글로벌·외국어", detail: `${foreign.coreGlobalCredits}학점`, credits: 0 });
     if (foreign.englishCourseCredits > 0) foreignItems.push({ name: "중핵교양 영어 강의", detail: `${foreign.englishCourseCredits}학점`, credits: 0 });

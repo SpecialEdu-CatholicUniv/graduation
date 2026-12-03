@@ -23,6 +23,7 @@
   --color-todo-soft: #3a2a14;
   --color-danger: #f28b82;
   --topbar-height: 56px;
+  --modal-pink: #f472b6; /* 창의 포인트 색 */
   color-scheme: dark;
 }
 
@@ -55,10 +56,15 @@ body {
   font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
   background: var(--color-bg);
   color: var(--color-text);
-  line-height: 1.5;
+  line-height: 1.6;
+  /* 한글은 단어 중간에서 줄을 바꾸지 않고, 숫자는 폭을 맞춘다 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  font-variant-numeric: tabular-nums;
 }
 
 h1, h2, p { margin: 0; }
+h1, h2 { line-height: 1.35; letter-spacing: -0.015em; text-wrap: balance; }
 
 /* ---------- 상단 바 (모든 화면 공통) ---------- */
 .topbar {
@@ -71,7 +77,8 @@ h1, h2, p { margin: 0; }
   gap: 8px;
   height: var(--topbar-height);
   padding: 0 16px;
-  background: var(--color-card);
+  background: color-mix(in srgb, var(--color-card) 82%, transparent);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--color-border);
 }
 .topbar-title { font-weight: 700; }
@@ -80,6 +87,7 @@ h1, h2, p { margin: 0; }
 /* ---------- 알약 모양 버튼 (상단 바 · 현황으로 · 완료) ----------
    테두리가 얇고 둥근 버튼. 아이콘과 글자를 가운데에 나란히 놓고, 마우스를 올리면 부드럽게 강조된다. */
 .pill {
+  flex-shrink: 0; /* 옆의 제목이 길어도 찌그러지지 않게 */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -88,7 +96,6 @@ h1, h2, p { margin: 0; }
   padding: 0 14px;
   font-family: inherit;
   font-size: 0.9rem;
-  font-weight: 600;
   line-height: 1;
   color: var(--color-text);
   text-decoration: none;
@@ -117,7 +124,10 @@ h1, h2, p { margin: 0; }
 }
 
 .screen-header { margin-bottom: 8px; }
-.screen-header h1 { font-size: 1.8rem; margin: 4px 0 8px; }
+.screen-header h1 { font-size: 2rem; margin: 2px 0 10px; }
+/* 제목과 오른쪽 버튼 한 줄 (좁으면 버튼이 아래 줄로 내려간다) */
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 2px 0 10px; }
+.screen-header .title-row h1 { margin: 0; }
 .eyebrow { color: var(--color-primary); font-weight: 600; font-size: 0.9rem; }
 .lead { color: var(--color-muted); }
 .help { color: var(--color-muted); font-size: 0.88rem; margin-top: 8px; }
@@ -125,10 +135,10 @@ h1, h2, p { margin: 0; }
 .card {
   background: var(--color-card);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
-  padding: 20px;
+  border-radius: 16px;
+  padding: 22px;
 }
-.card h2 { font-size: 1.05rem; margin-bottom: 12px; }
+.card h2 { font-size: 1.08rem; margin-bottom: 14px; }
 
 /* ---------- 선택 칩 / 옵션 ---------- */
 .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -140,11 +150,22 @@ h1, h2, p { margin: 0; }
   cursor: pointer;
   user-select: none;
 }
-.chip.selected, .option.selected {
+.chip, .option { transition: border-color 0.15s, background 0.15s; }
+.chip:hover, .option:hover { border-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-border)); }
+.chip.selected {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
   color: var(--color-primary);
 }
+.option.selected {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary-soft) 55%, transparent);
+}
+.option.selected .option-title { color: var(--color-primary); }
+/* 오른쪽 위의 동그라미: 고른 카드만 분홍으로 채워진다 */
+.option { position: relative; }
+.option::after { content: ""; position: absolute; top: 16px; right: 16px; width: 16px; height: 16px; border: 2px solid var(--color-border); border-radius: 50%; }
+.option.selected::after { border: 5px solid var(--color-primary-strong); }
 /* 라디오 버튼 자체는 숨기고, 카드 전체를 눌러서 선택한다 */
 .chip input, .option input { position: absolute; opacity: 0; pointer-events: none; }
 .chip:focus-within, .option:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
@@ -158,7 +179,8 @@ h1, h2, p { margin: 0; }
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(6, 9, 14, 0.68);
+  backdrop-filter: blur(4px);
   animation: modal-fade-in 0.18s ease-out;
 }
 /* 창을 열 때의 fade. 닫을 때의 fade는 Modal.jsx에서 처리한다 */
@@ -175,18 +197,31 @@ h1, h2, p { margin: 0; }
   max-height: 80vh;
   background: var(--color-card);
   border: 1px solid var(--color-border);
-  border-radius: 16px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   outline: none;
+  overflow: hidden;
+  /* 한글은 단어 중간에서 줄을 바꾸지 않는다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
-.modal-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 8px; }
-.modal-header h2 { margin: 0; font-size: 1.05rem; }
+.modal-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 10px 24px; }
+.modal-header h2 { margin: 0; font-size: 1.1rem; letter-spacing: -0.01em; }
+/* 닫기 X는 테두리 없이 조용하게 둔다 */
+.modal-header .pill { border-color: transparent; background: transparent; color: var(--color-muted); }
+.modal-header .pill:hover { background: var(--color-hover); color: var(--color-primary); }
 /* 안내 글 + 검색 칸: 목록이 스크롤돼도 항상 위에 보인다 */
-.modal-toolbar { flex: none; padding: 0 20px 8px; }
+.modal-toolbar { flex: none; padding: 0 24px 8px; }
 /* 목록: 이 부분만 스크롤된다 */
-.modal-body { flex: 1 1 auto; min-height: 0; padding: 0 20px 12px; overflow-y: auto; }
+.modal-body { flex: 1 1 auto; min-height: 0; padding: 4px 24px 18px; overflow-y: auto; }
 /* 하단 버튼(추가/닫기): 목록과 따로 있어서 스크롤하지 않아도 항상 보인다 */
-.modal-footer { display: flex; flex: none; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-border); }
+.modal-footer { display: flex; flex: none; justify-content: flex-end; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid var(--color-border); }
+.modal-footer .button { min-width: 96px; min-height: 44px; font-size: 0.95rem; border-radius: 10px; transition: filter 0.15s, border-color 0.15s; }
+.modal-footer .button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+.modal-footer .button.secondary:hover { border-color: var(--modal-pink); }
+/* 머리글이 없는 확인 창: 구분선 없이 두 버튼을 같은 너비로 */
+.modal:not(:has(.modal-header)) .modal-footer { border-top: none; padding-top: 4px; }
+.modal:not(:has(.modal-header)) .modal-footer .button { flex: 1; }
 
 .picker-hint { white-space: pre-line; margin: 0 0 8px; font-size: 0.78rem; color: var(--color-muted); }
 .picker-list { list-style: none; margin: 0; padding: 0; }
@@ -221,14 +256,13 @@ h1, h2, p { margin: 0; }
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 16px;
+  padding: 14px 44px 14px 16px; /* 오른쪽은 선택 표시 동그라미 자리 */
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
 }
 .option-title { font-weight: 600; }
 .option-sub { font-size: 0.85rem; color: var(--color-muted); }
-.option.selected .option-sub { color: inherit; opacity: 0.85; }
 
 /* ---------- 버튼 ---------- */
 .button-row { display: flex; justify-content: flex-end; gap: 8px; }
@@ -241,10 +275,13 @@ h1, h2, p { margin: 0; }
   font-family: inherit;
   text-align: center;
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid transparent;
   cursor: pointer;
+  transition: filter 0.15s, border-color 0.15s, background 0.15s;
 }
+.button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+.button.secondary:hover:not(:disabled) { border-color: var(--color-primary); }
 .button.primary { background: var(--color-primary-strong); color: var(--color-on-primary); }
 .button.secondary { background: var(--color-card); border-color: var(--color-border); color: var(--color-text); }
 .button.danger { background: var(--color-card); border-color: var(--color-border); color: var(--color-danger); }
@@ -253,9 +290,12 @@ h1, h2, p { margin: 0; }
 .button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 /* ---------- 요건 현황 ---------- */
-.progress-head { display: flex; justify-content: space-between; margin-bottom: 8px; }
-.progress-bar { height: 10px; background: var(--color-bg); border-radius: 999px; overflow: hidden; }
-.progress-fill { height: 100%; background: var(--color-primary-strong); transition: width 0.3s; }
+.progress-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.progress-head strong { font-size: 1.25rem; letter-spacing: -0.015em; }
+.progress-head span { color: var(--color-primary); font-weight: 700; }
+.progress-segments { display: flex; gap: 4px; }
+.progress-segments span { flex: 1; height: 12px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 4px; transition: background 0.3s, border-color 0.3s; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.progress-segments span.filled { background: var(--color-primary-strong); border-color: var(--color-primary-strong); }
 .success-note { margin-top: 12px; color: var(--color-success); font-weight: 600; }
 
 .requirement-list { list-style: none; margin: 0; padding: 0; }
@@ -268,8 +308,8 @@ h1, h2, p { margin: 0; }
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
-  padding: 12px 4px;
+  min-height: 62px;
+  padding: 12px 10px;
   font-family: inherit;
   font-size: 1rem;
   text-align: left;
@@ -278,7 +318,10 @@ h1, h2, p { margin: 0; }
   border: none;
   cursor: pointer;
 }
+.requirement-item { border-radius: 10px; }
 .requirement-item:hover:not(:disabled) { background: var(--color-hover); }
+.requirement-item:hover:not(:disabled) .chevron { color: var(--color-primary); }
+.requirement-item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 .requirement-item:disabled { cursor: default; opacity: 0.6; }
 .requirement-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .requirement-title { font-weight: 600; }
@@ -340,9 +383,10 @@ h1, h2, p { margin: 0; }
   color: var(--color-text);
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 10px;
   min-width: 0;
 }
+.input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-soft); }
 .input.narrow { width: 80px; }
 .meta { color: var(--color-muted); font-size: 0.88rem; font-weight: 400; }
 .note { font-size: 0.8rem; }
@@ -429,6 +473,8 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .badge {
   display: inline-block;
+  flex-shrink: 0;
+  white-space: nowrap;
   margin-left: 6px;
   padding: 1px 8px;
   font-size: 0.72rem;
@@ -438,7 +484,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
   border-radius: 999px;
 }
 
-.notice { margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; }
+.notice { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 0.9rem; }
 .notice.warn { background: var(--color-todo-soft); color: var(--color-todo); }
 .notice.info { background: var(--color-primary-soft); color: var(--color-primary); }
 
@@ -453,7 +499,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* ---------- 시작 안내 화면 ---------- */
 .notice-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
-.notice-list li { display: flex; flex-direction: column; gap: 2px; padding-left: 14px; border-left: 3px solid var(--color-primary); }
+.notice-list li { display: flex; flex-direction: column; gap: 4px; padding-left: 16px; border-left: 3px solid var(--color-primary); }
 .notice-list span { color: var(--color-muted); font-size: 0.92rem; }
 .notice-list a { color: var(--color-primary); }
 
@@ -471,7 +517,8 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .overview-group .overview-list li:last-child { border-bottom: none; }
 
 /* ---------- 백업(저장/불러오기) ---------- */
-.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.backup-head { flex-wrap: wrap; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .file-button input { display: none; }
 
 /* ---------- 안내 배너 ---------- */
@@ -499,9 +546,9 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
   /* 과목 추가 줄: 좁은 화면에서도 학점 +/- 와 추가 버튼이 한 줄에서 균형 있게 놓인다 */
   .add-form-row { gap: 10px; }
   .screen { padding: 20px 12px 48px; gap: 12px; }
-  .screen-header h1 { font-size: 1.5rem; }
+  .screen-header h1 { font-size: 1.6rem; }
   .page-title h1 { font-size: 1.35rem; }
-  .card { padding: 16px; }
+  .card { padding: 18px 16px; }
 
   /* 하단 버튼은 가로로 꽉 채워 누르기 쉽게 한다 */
   .button-row .button { flex: 1; }
@@ -546,25 +593,33 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* ---------- 학점 입력 한 줄 (라벨 + [-][입력][+]) ---------- */
 .stepper-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: nowrap; }
-.stepper-label { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 0.95rem; line-height: 1.35; }
+.stepper-label { flex: 1 1 auto; min-width: 0; font-size: 0.95rem; line-height: 1.4; }
 .stepper-field .stepper { flex: none; }
 .stepper-input { width: 56px; height: 100%; padding: 0; text-align: center; font: inherit; font-weight: 700; color: var(--color-text); background: transparent; border: none; outline: none; -moz-appearance: textfield; appearance: textfield; }
 .stepper-input::-webkit-outer-spin-button, .stepper-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .stepper-input::placeholder { color: var(--color-muted); font-weight: 400; }
 .stepper:focus-within { border-color: var(--color-primary); }
 
-/* ---------- 제2전공 화면의 안내 창 (분홍색 테두리) ---------- */
-.modal.modal-pink { border: 2px solid #f472b6; }
-.modal-help-text { margin: 0 0 10px; font-size: 0.95rem; line-height: 1.55; }
-.modal-help-text:last-child { margin-bottom: 0; }
+/* ---------- 창의 분홍 포인트와 안내 글 ---------- */
+/* 위쪽의 분홍 띠가 포인트이고, 나머지 테두리는 옅게 둔다 */
+.modal.modal-pink { border: 1px solid color-mix(in srgb, var(--modal-pink) 35%, var(--color-border)); border-top: 4px solid var(--modal-pink); }
+/* 안내 글은 보통 굵기로, 강조할 말(strong)만 굵은 분홍색 */
+.modal-help-text, .modal-message { font-weight: 400; line-height: 1.75; }
+.modal-help-text strong, .modal-message strong { font-weight: 700; color: var(--color-primary); }
+.modal-help-text { margin: 0; padding: 12px 0; font-size: 0.95rem; border-top: 1px solid var(--color-border); }
+.modal-help-text:first-child { padding-top: 0; border-top: none; }
+.modal-help-text:last-child { padding-bottom: 0; }
 /* 머리글 없이 한 문장만 보여주는 안내 창 */
-.modal-message { margin: 0; padding: 28px 0 16px; text-align: center; font-weight: 600; line-height: 1.55; }
+.modal-message { margin: 0; padding: 28px 0 10px; font-size: 1.05rem; text-align: center; white-space: pre-line; text-wrap: balance; }
+.modal-note { display: block; margin-top: 12px; font-size: 0.86rem; line-height: 1.6; color: var(--color-muted); }
+/* 버튼이 없는 안내 창은 위아래 여백을 맞춘다 */
+.modal:not(:has(.modal-footer)) .modal-message { padding-bottom: 14px; }
 
 /* ---------- 현황 화면: 창을 여는 버튼 줄, 인쇄 전용 내용 ---------- */
 .action-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .action-row .button { flex: 1 1 200px; }
 .action-row .button { transition: border-color 0.15s; }
-.action-row .button:hover, .action-row .button:focus-visible { border-color: #f472b6; } /* 창의 분홍 테두리와 같은 색 */
+.action-row .button:hover, .action-row .button:focus-visible { border-color: var(--modal-pink); } /* 창의 분홍 포인트와 같은 색 */
 .print-only { display: none; }
 
 /* ---------- 교직소양: 둘 중 하나만 이수하는 과목 묶음 (구분선 + 제목 한 줄) ---------- */

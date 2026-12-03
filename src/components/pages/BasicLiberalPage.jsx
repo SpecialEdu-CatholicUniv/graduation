@@ -1,6 +1,7 @@
 import { useState } from "react";
 import RequirementPage from "../RequirementPage.jsx";
 import AllConfirmedCheck from "../AllConfirmedCheck.jsx";
+import ConfirmModal from "../ConfirmModal.jsx";
 import { getBasicLiberalCourses } from "../../logic/liberalArts.js";
 
 // 과목명을 입력하는 칸. 글자를 입력하는 동안에는 임시로 들고 있다가, 입력을 마치면(blur) 확정한다.
@@ -23,6 +24,7 @@ function CourseNameInput({ name, onCommit }) {
 // "목록 수정"을 누르면 과목을 추가·삭제하고 이름·학점을 직접 고칠 수 있다.
 export default function BasicLiberalPage({ requirement, state, onChange, onBack }) {
   const [isEditing, setIsEditing] = useState(false);
+  const [isAskingReset, setIsAskingReset] = useState(false); // "기본 목록으로 되돌리기" 확인 창
 
   const basicLiberal = state.basicLiberal;
   const courses = getBasicLiberalCourses(state);
@@ -85,9 +87,9 @@ export default function BasicLiberalPage({ requirement, state, onChange, onBack 
     updateBasicLiberal({ customCourses: [...courses, { name: newName, credits: 2 }] });
   }
 
-  // 입학년도 기본 목록으로 되돌린다.
+  // 입학년도 기본 목록으로 되돌린다. 확인 창에서 "되돌리기"를 눌러야 실행한다.
   function resetToDefault() {
-    if (!window.confirm("직접 수정한 목록이 사라지고 입학연도 기본 목록으로 돌아갑니다. 계속할까요?")) return;
+    setIsAskingReset(false);
     updateBasicLiberal({ customCourses: null, checked: {} });
     setIsEditing(false);
   }
@@ -153,7 +155,7 @@ export default function BasicLiberalPage({ requirement, state, onChange, onBack 
             <div className="button-row left">
               <button className="button small secondary" onClick={addCourse}>+ 과목 추가</button>
               {isCustomized && (
-                <button className="button small secondary" onClick={resetToDefault}>기본 목록으로 되돌리기</button>
+                <button className="button small secondary" onClick={() => setIsAskingReset(true)}>기본 목록으로 되돌리기</button>
               )}
             </div>
           </>
@@ -161,6 +163,16 @@ export default function BasicLiberalPage({ requirement, state, onChange, onBack 
 
         <p className="result-line">{earnedCredits} / {requiredCredits}학점</p>
       </section>
+
+      {isAskingReset && (
+        <ConfirmModal
+          message={"직접 수정한 목록이 사라지고\n입학연도 **기본 목록**으로 돌아갑니다. 계속할까요?"}
+          yesLabel="되돌리기"
+          noLabel="취소"
+          onYes={resetToDefault}
+          onNo={() => setIsAskingReset(false)}
+        />
+      )}
     </RequirementPage>
   );
 }

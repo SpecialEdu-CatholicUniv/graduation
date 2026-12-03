@@ -1,6 +1,7 @@
 import RequirementPage from "../RequirementPage.jsx";
 import StatusLine from "../StatusLine.jsx";
 import Icon from "../Icon.jsx";
+import AllConfirmedCheck from "../AllConfirmedCheck.jsx";
 
 const MAX_EXTRA_CREDITS = 18;
 
@@ -18,6 +19,13 @@ export default function ForeignLanguagePage({ requirement, state, onChange, onBa
 
   return (
     <RequirementPage title={requirement.title} completed={requirement.completed} onBack={onBack}>
+      <AllConfirmedCheck
+        label="외국어 강의 이수 요건을 모두 만족하였습니다."
+        checked={state.foreignLanguageAllConfirmed === true}
+        onChange={(checked) => onChange({ foreignLanguageAllConfirmed: checked })}
+        help="체크하면 아래 학점을 입력하지 않아도 이수한 것으로 봐요."
+      />
+
       <section className="card">
         <h2>외국어 강의 이수 의무</h2>
         <p className="help">

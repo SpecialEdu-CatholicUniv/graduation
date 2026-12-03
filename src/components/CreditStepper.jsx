@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Icon from "./Icon.jsx";
 import Modal from "./Modal.jsx";
+import ModalMessage, { plainText } from "./ModalMessage.jsx";
 
 // 최소값보다 낮게 입력했을 때의 안내 창이 떠 있는 시간
 const WARNING_MS = 2000;
@@ -82,8 +83,8 @@ export default function CreditStepper({ label, hint = "", value, onChange, min =
       </div>
 
       {isWarningOpen && (
-        <Modal title={belowMinMessage} showHeader={false} className="modal-pink" onClose={() => setIsWarningOpen(false)}>
-          <p className="modal-message">{belowMinMessage}</p>
+        <Modal title={plainText(belowMinMessage)} showHeader={false} className="modal-pink" onClose={() => setIsWarningOpen(false)}>
+          <ModalMessage text={belowMinMessage} />
         </Modal>
       )}
     </div>

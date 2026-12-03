@@ -74,7 +74,8 @@ export function evaluateCoreLiberal(state) {
 // 외국어 강의 이수 의무를 판정한다.
 // 이수 학점 = (중핵교양 글로벌·외국어 영역에서 입력한 학점, 그 학번에서 포함해 주는 경우)
 //            + (중핵교양에서 입력한 영어 강의 "○○(영어)" 학점, 예: I-DESIGN(영어)) + 학생이 입력한 그 외 외국어 강의 학점
-// 편입생·외국인 학생 면제(또는 해외 이수로 충족)라고 체크했다면 학점과 상관없이 이수로 본다.
+// 편입생·외국인 학생 면제(또는 해외 이수로 충족)라고 체크했거나,
+// "요건을 모두 만족하였습니다"를 체크했다면(allConfirmed) 학점과 상관없이 이수로 본다.
 // 이 의무가 없는 학번(2023학번 이전)이면 null을 돌려준다.
 export function evaluateForeignLanguage(state) {
   const rule = findRuleForYear(foreignLanguageRules, state.admissionYear);
@@ -93,9 +94,11 @@ export function evaluateForeignLanguage(state) {
   const extraCredits = state.foreignLanguageCredits ?? 0;
   const exempt = state.foreignLanguageExempt === true;
   const earnedCredits = coreGlobalCredits + englishCourseCredits + extraCredits;
+  const allConfirmed = state.foreignLanguageAllConfirmed === true;
 
   return {
-    completed: exempt || earnedCredits >= rule.requiredCredits,
+    completed: allConfirmed || exempt || earnedCredits >= rule.requiredCredits,
+    allConfirmed,
     requiredCredits: rule.requiredCredits,
     countsCoreGlobal: rule.countsCoreGlobal,
     coreGlobalCredits,

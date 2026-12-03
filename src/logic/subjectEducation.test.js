@@ -74,7 +74,7 @@ test("교과교육영역: 부전공·복수전공 모두 3과목을 다 체크�
   }
 });
 
-test("교과교육영역: 학과 사무실 확인 체크로도 대체되지 않는다 (학과 선택·미선택 모두)", () => {
+test("교과교육영역: 학과 사무실 확인 체크는 학과를 고른 경우에만 과목 체크를 대신한다", () => {
   for (const [trackId] of SECOND_MAJOR_TRACKS) {
     for (const departmentId of ["일반사회", null]) {
       const state = checkSpecialCurriculum(createInitialState(2026, trackId, departmentId));
@@ -82,7 +82,7 @@ test("교과교육영역: 학과 사무실 확인 체크로도 대체되지 않�
       state.secondMajorConfirmed = true;
       state.secondMajorCredits = { basic: 60, total: 60 };
 
-      assert.equal(secondMajorRequirement(state).completed, false, `${trackId} ${departmentId} 체크 전`);
+      assert.equal(secondMajorRequirement(state).completed, departmentId !== null, `${trackId} ${departmentId} 체크 전`);
       checkSubjectEducation(state);
       assert.equal(secondMajorRequirement(state).completed, true, `${trackId} ${departmentId} 체크 후`);
     }
@@ -137,16 +137,17 @@ test("교육과정영역: 부전공·특수 2전공은 3과목 필수이고 학�
   }
 });
 
-test("교육과정영역: 2과목만 체크하면 6학점이고, 학점이 충분하거나 학과 확인이 있어도 미이수", () => {
+test("교육과정영역: 2과목만 체크하면 6학점이고, 학점이 충분해도 미이수이고 학과 확인이 있으면 이수", () => {
   for (const trackId of ["minor", "double-special"]) {
     const state = checkSpecialCurriculum(checkSubjectEducation(stateExceptAreas(trackId)), CURRICULUM_CODES.slice(0, 2));
     state.secondMajorCredits.total = 60;
-    state.secondMajorConfirmed = true;
 
     const curriculum = evaluateSpecialCurriculum(state);
     assert.equal(curriculum.credits, 6);
     assert.deepEqual(curriculum.missing, [CURRICULUM_NAMES[2]]);
     assert.equal(secondMajorRequirement(state).completed, false, trackId);
+    state.secondMajorConfirmed = true;
+    assert.equal(secondMajorRequirement(state).completed, true, `${trackId} 학과 확인`);
   }
 });
 
@@ -213,7 +214,7 @@ test("남은 일(직업교육 복수전공): 학과 확인 전·후 모두 교�
   assert.equal(summarizeRequirement(secondMajorRequirement(state)), "학과 확인 완료");
 });
 
-test("남은 일(학과 선택): 총 학점은 교육과정 학점을 더하지 않고 계산하고, 학과 확인 후에도 과목 체크 안내가 남는다", () => {
+test("남은 일(학과 선택): 총 학점은 교육과정 학점을 더하지 않고 계산하고, 학과 확인 후에는 남은 일이 없다", () => {
   const state = checkSubjectEducation(stateExceptAreas("double-special"));
   checkSpecialCurriculum(state, CURRICULUM_CODES.slice(0, 1));
   state.secondMajorCredits.total = 40; // 최소값(21 + 9 + 3 = 33)보다 커서 40 그대로
@@ -225,11 +226,8 @@ test("남은 일(학과 선택): 총 학점은 교육과정 학점을 더하지 
   assert.equal(summarizeRequirement(secondMajorRequirement(state)), "사회학과 기본이수 21 / 21학점 · 40 / 50학점");
 
   state.secondMajorConfirmed = true;
-  assert.equal(summarizeRequirement(secondMajorRequirement(state)), "제2전공 필수 과목 체크 필요");
-  // 학과 확인 후에는 총 학점 부족분을 남은 일로 안내하지 않는다.
-  assert.deepEqual(describeShortfalls(secondMajorRequirement(state)), [`특수교육 교육과정영역: ${CURRICULUM_NAMES.slice(1).join(", ")}`]);
-
-  checkSpecialCurriculum(state);
+  // 과목 체크와 졸업요건이 남아 있어도 학과 확인만으로 이수이다.
+  state.secondMajorRequirementsMet = false;
   assert.equal(summarizeRequirement(secondMajorRequirement(state)), "사회학과 사무실 확인 완료");
   assert.deepEqual(describeShortfalls(secondMajorRequirement(state)), []);
 });

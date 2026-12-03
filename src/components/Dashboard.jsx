@@ -4,6 +4,7 @@ import { getTrack } from "../logic/utils.js";
 import { countRequirements } from "../rules/requirements.js";
 import BackupPanel from "./BackupPanel.jsx";
 import CourseOverview from "./CourseOverview.jsx";
+import ImportFileButton from "./ImportFileButton.jsx";
 import Modal from "./Modal.jsx";
 
 // 졸업 요건 전체 현황 화면. 요건별 이수 여부·요약, 전체 진행률, 아직 남은 일을 보여준다.
@@ -15,6 +16,7 @@ import Modal from "./Modal.jsx";
 export default function Dashboard({ state, result, availablePageIds, onOpenRequirement, onImport }) {
   const track = getTrack(state.trackId);
   const [openDialog, setOpenDialog] = useState(null); // 열린 창: "remaining"(아직 남은 일) | "overview"(체크한 과목) | null
+  const [importMessage, setImportMessage] = useState(""); // 제목 줄의 "파일에서 불러오기" 결과 안내
   const totalCount = result.requirements.length;
   const progressPercent = Math.round((result.completedCount / totalCount) * 100);
 
@@ -50,7 +52,13 @@ export default function Dashboard({ state, result, availablePageIds, onOpenRequi
     <main className="screen">
       <header className="screen-header">
         <p className="eyebrow">{state.admissionYear}학번 · {track.label}</p>
-        <h1>졸업 요건 현황</h1>
+        <div className="title-row">
+          <h1>졸업 요건 현황</h1>
+          <span className="no-print">
+            <ImportFileButton onImport={onImport} onMessage={setImportMessage} />
+          </span>
+        </div>
+        {importMessage && <p className="help" role="status">{importMessage}</p>}
         {track.secondMajor?.selfCheck && <p className="help">{track.secondMajor.notice}</p>}
         <p className="help">이 결과는 참고용이에요. 정확한 내용은 학과 홈페이지를 확인하고 학과 조교님께 상담받아 주세요.</p>
       </header>
@@ -60,8 +68,11 @@ export default function Dashboard({ state, result, availablePageIds, onOpenRequi
           <strong>{result.completedCount} / {totalCount} 요건 충족</strong>
           <span>{progressPercent}%</span>
         </div>
-        <div className="progress-bar">
-          <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
+        {/* 요건 수만큼 나눈 칸을, 충족한 개수만큼 앞에서부터 채운다 (위의 글과 같은 내용이라 읽어주지 않는다) */}
+        <div className="progress-segments" aria-hidden="true">
+          {result.requirements.map((requirement, index) => (
+            <span key={requirement.id} className={index < result.completedCount ? "filled" : ""} />
+          ))}
         </div>
         {result.allCompleted && (
           <>

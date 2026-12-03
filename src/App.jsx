@@ -5,6 +5,7 @@ import { useTheme } from "./hooks/useTheme.js";
 import { createInitialState } from "./logic/studentState.js";
 import { evaluateGraduation } from "./logic/evaluateGraduation.js";
 import TopBar from "./components/TopBar.jsx";
+import ConfirmModal from "./components/ConfirmModal.jsx";
 import IntroScreen from "./components/IntroScreen.jsx";
 import SetupScreen from "./components/SetupScreen.jsx";
 import Dashboard from "./components/Dashboard.jsx";
@@ -54,6 +55,8 @@ export default function App() {
   // "처음으로"로 돌아올 때 남겨 둔 입학연도. 시작 화면에서 그대로 선택된 채로 보여준다. (새로고침해도 이 탭에서는 유지)
   const [keptYear, setKeptYear] = useState(() => loadSessionState().keptAdmissionYear ?? null);
 
+  const [isAskingHome, setIsAskingHome] = useState(false); // "처음으로" 확인 창
+
   // 화면 상태가 바뀔 때마다 이 탭의 세션에 저장한다.
   useEffect(() => {
     saveSessionState({ introRead: hasReadIntro, openRequirementId, keptAdmissionYear: keptYear });
@@ -67,12 +70,9 @@ export default function App() {
     setState((previous) => ({ ...previous, ...patch }));
   }
 
-  // 처음으로 돌아간다. 입학연도를 뺀 입력한 정보가 모두 지워지므로, 경고를 보여주고 확인을 받은 뒤에만 지운다.
-  function handleGoHome() {
-    const confirmed = window.confirm(
-      "처음으로 돌아가면 입력한 정보가 모두 초기화됩니다.\n(입학연도는 그대로 남아요. 이수 유형은 다시 선택해야 해요.)\n\n계속할까요?",
-    );
-    if (!confirmed) return;
+  // 처음으로 돌아간다. 입학연도를 뺀 입력한 정보가 모두 지워지므로, 확인 창에서 "처음으로"를 눌러야 실행한다.
+  function goHome() {
+    setIsAskingHome(false);
     if (state !== null) setKeptYear(state.admissionYear); // 입학연도는 지우지 않고 남겨 둔다
     setOpenRequirementId(null);
     reset();
@@ -140,7 +140,17 @@ export default function App() {
 
   return (
     <>
-      <TopBar onHome={state === null || !hasReadIntro ? null : handleGoHome} theme={theme} onToggleTheme={toggleTheme} />
+      <TopBar onHome={state === null || !hasReadIntro ? null : () => setIsAskingHome(true)} theme={theme} onToggleTheme={toggleTheme} />
+      {isAskingHome && (
+        <ConfirmModal
+          message={"처음으로 돌아가면 입력한 정보가\n**모두 초기화**됩니다. 계속할까요?"}
+          note="입학연도는 그대로 남아요. 이수 유형은 다시 선택해야 해요."
+          yesLabel="처음으로"
+          noLabel="취소"
+          onYes={goHome}
+          onNo={() => setIsAskingHome(false)}
+        />
+      )}
       {saveFailed && (
         <div className="warning-banner">
           이 브라우저에서는 자동 저장이 되지 않아요. 창을 닫으면 입력한 내용이 사라질 수 있습니다.

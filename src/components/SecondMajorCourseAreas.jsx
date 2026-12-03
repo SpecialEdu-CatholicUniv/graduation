@@ -75,12 +75,12 @@ export default function SecondMajorCourseAreas({ state, onChange }) {
             </button>
           }
         >
-          <p className="modal-help-text">교과교육론, 교과교재연구및지도법, 교과논술교육론 3과목(8학점 이상)을 이수해야 합니다.</p>
+          <p className="modal-help-text">교과교육론, 교과교재연구및지도법, 교과논술교육론 <strong>3과목(8학점 이상)</strong>을 이수해야 합니다.</p>
           <p className="modal-help-text">
-            교과논술교육론은 학과 계열(인문·사회 / 이학·공학)에 맞춰 들어야 해요. 계열이 다르면 졸업이 어려울 수 있어요.
+            교과논술교육론은 <strong>학과 계열(인문·사회 / 이학·공학)</strong>에 맞춰 들어야 해요. 계열이 다르면 졸업이 어려울 수 있어요.
           </p>
           <p className="modal-help-text">
-            막학기에 교직과의 허락을 받아 교차 수강했다면, 특수교육과 사무실에 이수구분을 "기타"에서 "전선2"로 바꿔 달라고 요청하세요.
+            막학기에 교직과의 허락을 받아 교차 수강했다면, 특수교육과 사무실에 이수구분을 "기타"에서 <strong>"전선2"</strong>로 바꿔 달라고 요청하세요.
           </p>
         </Modal>
       )}

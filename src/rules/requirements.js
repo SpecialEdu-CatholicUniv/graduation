@@ -164,9 +164,9 @@ export const departmentContact = {
 export const graduationCertification = {
   recommended: "koreanHistory",
   options: [
-    { id: "koreanHistory", label: "한국사 3급 이상", summary: "대체인정(어학·한국사) 중 하나. 가장 부담이 적어 추천" },
+    { id: "koreanHistory", label: "한국사 3급 이상", summary: "대체인정(어학·한국사) 중 하나" },
     { id: "language", label: "어학 성적", summary: "TOEIC 700 / TOEFL CBT 200 / TOEFL IBT 80 / TEPS 550 이상 (최근 2년 이내 성적)" },
     { id: "exam", label: "졸업시험", summary: "장애의이해와재활·직업재활개론·전환교육 3과목 평균 60점 이상" },
-    { id: "thesis", label: "졸업논문", summary: "지도교수와 상의하여 논문 제출" },
+    { id: "thesis", label: "졸업논문", summary: "지도교수님과 상담 필수" },
   ],
 };

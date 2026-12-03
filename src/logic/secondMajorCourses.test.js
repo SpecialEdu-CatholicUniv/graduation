@@ -463,10 +463,9 @@ test("학과에서 이수 여부를 확인했다고 체크하면 기본이수·�
   }
 });
 
-test("졸업요건(졸업시험 등) 충족을 체크하지 않으면 학과 확인·학점이 충분해도 이수 처리되지 않는다", () => {
+test("학과 확인이 없으면, 학점이 충분해도 졸업요건(졸업시험 등) 충족을 체크해야 이수 처리된다", () => {
   const state = checkAreas(checkAll(createInitialState(2026, "minor", "일반사회")));
   state.secondMajorCredits = { basic: 0, total: 38 };
-  state.secondMajorConfirmed = true;
   const subjectArea = (s) => findRequirement(evaluateGraduation(s), "subjectArea");
 
   assert.equal(subjectArea(state).completed, false);

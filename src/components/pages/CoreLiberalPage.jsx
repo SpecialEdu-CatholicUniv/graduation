@@ -181,6 +181,7 @@ export default function CoreLiberalPage({ requirement, state, onChange, onBack }
             hint={'목록에 없는 과목은 "직접 입력"으로 넣어 주세요.'}
             emptyText="이 영역에서 선택할 수 있는 과목이 없어요. 직접 입력을 사용해 주세요."
             confirmLabel="추가"
+            className="modal-pink"
           />
         )}
 
