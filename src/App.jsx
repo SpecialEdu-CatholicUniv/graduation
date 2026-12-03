@@ -17,7 +17,6 @@ import MajorBasicPage from "./components/pages/MajorBasicPage.jsx";
 import SubjectAreaPage from "./components/pages/SubjectAreaPage.jsx";
 import SecondMajorPage from "./components/pages/SecondMajorPage.jsx";
 import SpecialEducationPage from "./components/pages/SpecialEducationPage.jsx";
-import MajorCreditsPage from "./components/pages/MajorCreditsPage.jsx";
 import TeachingPage from "./components/pages/TeachingPage.jsx";
 import CertificationPage from "./components/pages/CertificationPage.jsx";
 
@@ -31,7 +30,6 @@ const requirementPages = {
   subjectArea: SubjectAreaPage,
   secondMajor: SecondMajorPage,
   specialEducation: SpecialEducationPage,
-  majorCredits: MajorCreditsPage,
   teaching: TeachingPage,
   certification: CertificationPage,
 };

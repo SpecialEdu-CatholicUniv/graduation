@@ -1,5 +1,6 @@
 import { GRADUATION_INFO_URL, departmentContact } from "../rules/requirements.js";
 import { getTrack } from "../logic/utils.js";
+import BrandHeader from "./BrandHeader.jsx";
 
 // 링크로 접속하면 항상 맨 처음에 보이는 안내 화면.
 // 이 페이지가 참고용이라는 점과, 정확한 내용은 홈페이지·학과 조교에게 확인해야 한다는 점을 먼저 알린다.
@@ -11,13 +12,7 @@ export default function IntroScreen({ savedState, onStart, onStartFresh }) {
 
   return (
     <main className="screen">
-      <header className="screen-header">
-        <p className="eyebrow">가톨릭대학교 특수교육과</p>
-        <h1>졸업사정 자가체크</h1>
-        <p className="lead">
-          이 페이지는 가톨릭대학교 특수교육과 학생들의 졸업사정을 돕기 위한 페이지입니다.
-        </p>
-      </header>
+      <BrandHeader>이 페이지는 가톨릭대학교 특수교육과 학생들의 졸업사정을 돕기 위한 페이지입니다.</BrandHeader>
 
       <section className="card">
         <h2>시작하기 전에 꼭 읽어 주세요</h2>

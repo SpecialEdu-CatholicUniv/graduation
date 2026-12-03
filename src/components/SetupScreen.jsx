@@ -3,6 +3,7 @@ import { getAdmissionYears, getDefaultAdmissionYear, getLatestRuleYear } from ".
 import { tracks } from "../rules/requirements.js";
 import { getTrack } from "../logic/utils.js";
 import PickerModal from "./PickerModal.jsx";
+import BrandHeader from "./BrandHeader.jsx";
 import {
   resolveDataYear,
   listSecondMajorDepartments,
@@ -66,14 +67,10 @@ export default function SetupScreen({ onSubmit, keptYear = null }) {
 
   return (
     <main className="screen">
-      <header className="screen-header">
-        <p className="eyebrow">가톨릭대학교 특수교육과</p>
-        <h1>졸업사정 자가체크</h1>
-        <p className="lead">
-          입학연도와 이수 유형을 고르면, 졸업 요건을 하나씩 체크해 볼 수 있어요.
-          입력한 내용은 이 브라우저에 자동으로 저장됩니다.
-        </p>
-      </header>
+      <BrandHeader>
+        입학연도와 이수 유형을 고르면, 졸업 요건을 하나씩 체크해 볼 수 있어요.
+        입력한 내용은 이 브라우저에 자동으로 저장됩니다.
+      </BrandHeader>
 
       <section className="card">
         {/* 학번이 해마다 늘어나므로 목록 대신 버튼을 누르면 뜨는 선택 창(모달)에서 고른다.

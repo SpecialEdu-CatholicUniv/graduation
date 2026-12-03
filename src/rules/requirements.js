@@ -73,7 +73,7 @@ const SECOND_MAJOR_ASK_DEPARTMENT = {
 
 // ---------- 이수 유형(트랙) ----------
 // creditSummary      학생에게 보여줄 학점 안내 문구 (학생에게 익숙한 "특수교육 / 표시과목" 용어 사용)
-// majorCredits       "특수교육·표시과목 학점" 요건(7번)으로 채워야 하는 학점 (성적표 기준)
+// majorCredits       성적표 기준 전공 학점. 특수교육·직업교육 요건을 채우면 자동으로 충족되어 따로 판정하지 않는다 (scripts/checkRules.mjs 에서 확인)
 // secondMajor        제2전공 요건. 없으면 null
 //                    · { credits, ... } → 학생이 입력한 학점으로 판정 (부전공)
 //                    · { selfCheck: true } → 학생이 학과에 확인한 뒤 직접 체크 (복수전공)

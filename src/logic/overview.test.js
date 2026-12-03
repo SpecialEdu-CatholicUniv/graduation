@@ -55,3 +55,16 @@ test("직업교육을 쓰지 않는 이수 유형(부전공)에는 표시과목(
   assert.equal(findSection(sections, "subjectArea"), undefined);
   assert.ok(findSection(sections, "secondMajor"));
 });
+
+test("전공 영역 순서는 요건 현황과 같다: 직업교육 유형은 직업교육→특수교육→제2전공, 부전공은 특수교육→제2전공", () => {
+  const majorOrder = (trackId) => {
+    const state = createInitialState(2023, trackId);
+    return buildCourseOverview(state, evaluateGraduation(state))
+      .map((section) => section.id)
+      .filter((id) => ["subjectArea", "specialEducation", "secondMajor"].includes(id));
+  };
+
+  assert.deepEqual(majorOrder("double-vocational"), ["subjectArea", "specialEducation", "secondMajor"]);
+  assert.deepEqual(majorOrder("first-major"), ["subjectArea", "specialEducation"]);
+  assert.deepEqual(majorOrder("minor"), ["specialEducation", "secondMajor"]);
+});

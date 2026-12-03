@@ -1,7 +1,7 @@
 // ============================================================
-// 전공 요건 판정: 특수교육(6) · 표시과목/직업교육(5) · 전공학점(7)
+// 전공 요건 판정: 특수교육(6) · 표시과목/직업교육(5)
 // ------------------------------------------------------------
-// 이 세 요건은 "중복 인정" 때문에 서로 얽혀 있어서 한 파일에서 함께 계산한다.
+// 이 요건들은 "중복 인정" 때문에 서로 얽혀 있어서 한 파일에서 함께 계산한다.
 //
 // [중복 인정이란?]
 //   직업교육(표시과목) 39학점과 특수교육 42학점을 합치면 81학점이지만,
@@ -206,27 +206,6 @@ export function evaluateSecondMajor(state) {
   const completed = entered.total >= required.credits && entered.basic >= required.basicCredits && areasCompleted;
 
   return { completed, required, entered, ...areas };
-}
-
-// ===== 5. 요건 7: 전공 학점 =====
-
-// 성적표에 쌓이는 전공 학점이 이수 유형 기준 이상인지 판정한다.
-// 중복 인정 과목은 두 쪽에 모두 들어 있지만 성적표에는 한 번만 쌓이므로, 과목 코드 기준으로 합친다.
-export function evaluateMajorCredits(state, sides) {
-  const track = getTrack(state.trackId);
-
-  const uniqueCourses = new Map();
-  for (const course of [...sides.specialSide, ...sides.jobSide]) {
-    uniqueCourses.set(course.code, course);
-  }
-  const transcriptCredits = sumCredits([...uniqueCourses.values()]);
-
-  return {
-    completed: transcriptCredits >= track.majorCredits,
-    transcriptCredits,
-    requiredCredits: track.majorCredits,
-    duplicatedCredits: sides.duplication.credits,
-  };
 }
 
 // 제2전공 학과를 고른 경우의 판정.

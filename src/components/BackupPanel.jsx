@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { serializeStudentState } from "../storage/studentStorage.js";
+import Icon from "./Icon.jsx";
 import ImportFileButton from "./ImportFileButton.jsx";
 
 // 입력 내용을 파일로 저장하거나(내보내기), 저장해 둔 파일에서 되살린다(불러오기).
@@ -25,13 +26,14 @@ export default function BackupPanel({ state, onImport }) {
 
   return (
     <section className="card no-print">
-      {/* 제목 옆에 저장·불러오기 버튼 (좁은 화면에서는 아래 줄로 내려간다) */}
-      <div className="section-head backup-head">
-        <h2>입력 내용 저장하기</h2>
-        <div className="backup-actions">
-          <button className="button small secondary" onClick={exportFile}>파일로 저장</button>
-          <ImportFileButton onImport={onImport} onMessage={setMessage} />
-        </div>
+      <h2>입력 내용 저장하기</h2>
+      {/* 저장·불러오기를 같은 크기의 큰 버튼 두 개로 나란히 놓는다 */}
+      <div className="save-actions">
+        <button type="button" className="save-tile" onClick={exportFile}>
+          <span className="save-icon"><Icon name="download" size={20} /></span>
+          파일로 저장
+        </button>
+        <ImportFileButton className="save-tile" icon="upload" iconClassName="save-icon" iconSize={20} onImport={onImport} onMessage={setMessage} />
       </div>
 
       {message && <p className="help">{message}</p>}

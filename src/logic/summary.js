@@ -40,9 +40,6 @@ export function summarizeRequirement(requirement) {
     case "specialEducation":
       return `기본이수 ${detail.basicCourseCount} / ${specialEducation.basicCourses}과목 · 합계 ${detail.totalCredits} / ${specialEducation.totalCredits}학점`;
 
-    case "majorCredits":
-      return `성적표 기준 ${detail.transcriptCredits} / ${detail.requiredCredits}학점`;
-
     case "teaching":
       return `소양 ${detail.literacyCredits}/${teaching.literacyCredits} · 이론 ${detail.theoryCredits}/${teaching.theoryCredits} · 실습 ${detail.practiceCourseCount}/${detail.requiredPractice.courses}과목`;
 
@@ -108,10 +105,6 @@ export function describeShortfalls(requirement) {
       if (detail.missingRequired.length > 0) lines.push(`필수: ${detail.missingRequired.join(", ")}`);
       lines.push(shortOf("기본이수과목", detail.basicCourseCount, specialEducation.basicCourses, "과목"));
       lines.push(shortOf("전체 학점", detail.totalCredits, specialEducation.totalCredits, "학점"));
-      break;
-
-    case "majorCredits":
-      lines.push(shortOf("성적표 기준 학점", detail.transcriptCredits, detail.requiredCredits, "학점"));
       break;
 
     case "teaching":

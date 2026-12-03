@@ -91,14 +91,27 @@ test("제1전공심화: 직업 13과목 + 특수 9과목을 체크하면 성적�
 
   const special = findRequirement(result, "specialEducation");
   const job = findRequirement(result, "subjectArea");
-  const majorCredits = findRequirement(result, "majorCredits");
 
   assert.equal(job.completed, true, "직업교육 39학점 충족");
   assert.equal(special.completed, true, "직업 중복 5과목 + 특수 9과목 = 14과목 42학점");
   assert.equal(special.detail.totalCredits, 42);
-  assert.equal(majorCredits.detail.duplicatedCredits, 15);
-  assert.equal(majorCredits.detail.transcriptCredits, 66);
-  assert.equal(majorCredits.completed, true);
+  assert.equal(result.duplication.credits, 15);
+  // 중복 인정 과목은 성적표에 한 번만 쌓이므로 과목 코드 기준으로 합친다.
+  const unique = new Map([...result.sides.specialSide, ...result.sides.jobSide].map((course) => [course.code, course]));
+  assert.equal([...unique.values()].reduce((sum, course) => sum + course.credits, 0), 66);
+  assert.equal(findRequirement(result, "majorCredits"), undefined, "전공 학점은 따로 판정하지 않는다");
+});
+
+test("전공 요건 순서: 직업교육 유형은 직업교육→특수교육→제2전공, 그 외는 특수교육→표시과목", () => {
+  const majorOrder = (trackId) =>
+    evaluateGraduation(stateWithChecked([], 2023, trackId))
+      .requirements.map((requirement) => requirement.id)
+      .filter((id) => ["subjectArea", "specialEducation", "secondMajor"].includes(id));
+
+  assert.deepEqual(majorOrder("first-major"), ["subjectArea", "specialEducation"]);
+  assert.deepEqual(majorOrder("double-vocational"), ["subjectArea", "specialEducation", "secondMajor"]);
+  assert.deepEqual(majorOrder("minor"), ["specialEducation", "subjectArea"]);
+  assert.deepEqual(majorOrder("double-special"), ["specialEducation", "subjectArea"]);
 });
 
 test("필수 과목(특수교육교육과정론)을 빼면 특수교육이 미완료이다", () => {
@@ -187,7 +200,6 @@ test("부전공·복수전공(특수 2전공): 직업교육 중복과목은 일�
     assert.equal(special.detail.basicCourseCount, 9, "중복과목은 특수교육 기본이수로 세지 않는다");
     assert.equal(result.duplication.accepted.length, 0, "중복 인정 계산(5과목·15학점 한도)을 하지 않는다");
     assert.equal(result.duplication.overflow.length, 0);
-    assert.equal(findRequirement(result, "majorCredits"), undefined, "전공 학점 요건은 특수교육과 겹쳐서 없다");
   }
 });
 
@@ -203,7 +215,6 @@ test("복수전공(직업교육): 제2전공은 학점 기준 없이 학생이 �
   const state = stateWithChecked([...JOB_COURSES, ...SPECIAL_COURSES], 2023, "double-vocational");
 
   const before = evaluateGraduation(state);
-  assert.equal(findRequirement(before, "majorCredits").completed, true, "전공 학점은 제2전공과 무관하게 판정");
   assert.equal(findRequirement(before, "secondMajor").completed, false);
 
   state.secondMajorConfirmed = true;
@@ -230,7 +241,7 @@ test("복수전공(특수 2전공표시과목): 표시과목 요건이 제2전�
 test("제1전공심화에는 제2전공 요건이 없다", () => {
   const result = evaluateGraduation(createInitialState(2023, "first-major"));
   assert.equal(findRequirement(result, "secondMajor"), undefined);
-  assert.equal(result.requirements.length, 9);
+  assert.equal(result.requirements.length, 8);
 });
 
 // ---------- 교양 ----------

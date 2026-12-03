@@ -112,9 +112,10 @@ export function buildCourseOverview(state, result) {
     const group = MAJOR_AREA_TITLES[isBasicCourse(course, "special", state) ? "basic" : "general"];
     return { name: course.name, detail: [`${course.credits}학점`, ...tags].join(" · "), credits: course.credits, group };
   });
-  sections.push({ id: "specialEducation", title: "특수교육", summary: summarizeCourses(specialItems), items: sortByArea(specialItems, MAJOR_AREA_TITLES) });
+  const specialSection = { id: "specialEducation", title: "특수교육", summary: summarizeCourses(specialItems), items: sortByArea(specialItems, MAJOR_AREA_TITLES) };
 
-  // ----- 표시과목(직업교육) -----
+  // ----- 직업교육 -----
+  // 직업교육 유형은 요건 현황과 같이 직업교육 → 특수교육 순서로 보여준다.
   if (track.usesJobEducation) {
     const jobItems = result.sides.jobSide.map((course) => {
       const tags = [MAJOR_GROUP_LABELS[course.group]];
@@ -123,6 +124,7 @@ export function buildCourseOverview(state, result) {
     });
     sections.push({ id: "subjectArea", title: "직업교육", summary: summarizeCourses(jobItems), items: sortByArea(jobItems, MAJOR_AREA_TITLES) });
   }
+  sections.push(specialSection);
 
   // ----- 제2전공 -----
   // 체크한 교과교육영역·특수교육 교육과정영역 과목 (제2전공이 있는 모든 방식에서 함께 보여준다)
