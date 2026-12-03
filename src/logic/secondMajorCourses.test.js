@@ -443,6 +443,17 @@ test("복수전공(직업교육) 제2전공 요건의 제목에 학과 이름이
   assert.equal(withoutDepartment.requirements.find((item) => item.id === "secondMajor").title, "제2전공 이수 (학과 확인)");
 });
 
+test("부전공·특수 2전공의 제2전공 요건 제목에 표시과목(없으면 이수 자격)이 들어간다", () => {
+  const title = (trackId, department) => findRequirement(evaluateGraduation(createInitialState(2026, trackId, department)), "subjectArea").title;
+
+  assert.equal(title("minor", "역사"), "제2전공 (표시과목: 역사)");
+  assert.equal(title("double-special", "일반사회"), "제2전공 (표시과목: 일반사회)");
+  assert.equal(title("minor"), "제2전공");
+
+  const other = listSecondMajorDepartments(2026).find((department) => !department.isSecondarySubject);
+  assert.equal(title("minor", other.id), `제2전공 (이수 자격: ${other.certificate})`);
+});
+
 // ---------- 학과 확인 체크 ----------
 
 test("학과에서 이수 여부를 확인했다고 체크하면 기본이수·학점과 상관없이 이수 처리된다", () => {
