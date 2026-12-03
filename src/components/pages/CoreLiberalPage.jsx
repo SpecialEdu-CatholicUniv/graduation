@@ -203,17 +203,20 @@ export default function CoreLiberalPage({ requirement, state, onChange, onBack }
           </div>
           {area.note && <p className="help">{area.note}</p>}
 
-          <ul className="edit-list">
-            {state.coreLiberalCourses.map((course, index) =>
-              course.area === area.name ? (
-                <li key={index} className="edit-row">
-                  <span className="grow">{course.name || "(과목명 없음)"}</span>
-                  <span className="meta">{course.credits}학점</span>
-                  <button className="button small danger" onClick={() => removeCourse(index)}>삭제</button>
-                </li>
-              ) : null,
-            )}
-          </ul>
+          {/* 담은 과목이 없으면 목록을 만들지 않아, 박스가 제목줄만 남는다 */}
+          {state.coreLiberalCourses.some((course) => course.area === area.name) && (
+            <ul className="edit-list">
+              {state.coreLiberalCourses.map((course, index) =>
+                course.area === area.name ? (
+                  <li key={index} className="edit-row">
+                    <span className="grow">{course.name || "(과목명 없음)"}</span>
+                    <span className="meta">{course.credits}학점</span>
+                    <button className="button small danger" onClick={() => removeCourse(index)}>삭제</button>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          )}
         </section>
       ))}
     </RequirementPage>

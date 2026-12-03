@@ -24,6 +24,7 @@ export default function CertificationPage({ requirement, state, onChange, onBack
       </section>
 
       <section className="card">
+        <h2>통과 확인</h2>
         <label className="check-row">
           <input
             type="checkbox"

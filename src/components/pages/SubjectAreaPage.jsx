@@ -75,6 +75,7 @@ export default function SubjectAreaPage({ requirement, result, state, onChange, 
   return (
     <RequirementPage title={requirement.title} completed={requirement.completed} onBack={onBack}>
       <section className="card">
+        <h2>이수 현황</h2>
         <StatusLine label="기본이수과목" value={detail.basicCourseCount} target={jobEducation.basicCourses} unit="과목" />
         <StatusLine label="기본이수 학점" value={detail.basicCredits} target={jobEducation.basicCredits} unit="학점" />
         <StatusLine label="교과교육영역" value={detail.subjectEducationCredits} target={jobEducation.subjectEducationCredits} unit="학점" />

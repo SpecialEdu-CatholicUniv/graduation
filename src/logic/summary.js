@@ -21,8 +21,8 @@ export function summarizeRequirement(requirement) {
 
     case "foreignLanguage":
       if (detail.allConfirmed) return "요건을 모두 만족했다고 체크함";
-      if (detail.exempt) return "면제 또는 해외 이수로 충족";
-      return `${detail.earnedCredits} / ${detail.requiredCredits}학점`;
+      return `학과 ${detail.earnedCredits} / ${detail.requiredCredits}학점 · ` +
+        (detail.exempt ? "교양 면제·해외 이수" : `교양 ${detail.liberalCredits} / ${detail.liberalRequired}학점`);
 
     case "majorBasic": {
       const slotText = detail.slots.map((slot) => `${slot.label} ${slot.completed ? "이수" : "미이수"}`);
@@ -86,7 +86,8 @@ export function describeShortfalls(requirement) {
     }
 
     case "foreignLanguage":
-      lines.push(shortOf("외국어 강의(A·B형)", detail.earnedCredits, detail.requiredCredits, "학점"));
+      lines.push(shortOf("학과 외국어 강의 최소이수학점", detail.earnedCredits, detail.requiredCredits, "학점"));
+      if (!detail.exempt) lines.push(shortOf("교양·전공기초 외국어 강의(A·B형)", detail.liberalCredits, detail.liberalRequired, "학점"));
       lines.push("이수하지 않으면 수료·졸업이 불가능해요");
       break;
 
@@ -123,6 +124,20 @@ export function describeShortfalls(requirement) {
   }
 
   return lines.filter(Boolean);
+}
+
+// 부족한 점 문장을 화면에서 읽기 좋게 나눈다.
+//  - "교직이론 12학점"      → { label: "교직이론", amount: "12학점" }  (모자란 양)
+//  - "필수: 과목A, 과목B"   → { label: "필수", courses: ["과목A", "과목B"] }
+//  - 그 밖의 안내 문장       → { text }
+export function splitShortfall(line) {
+  const list = line.match(/^([^:]+): (.+)$/);
+  if (list) return { label: list[1], courses: list[2].split(", ") };
+
+  const amount = line.match(/^(.+) (\d+(?:학점|과목|회))$/);
+  if (amount) return { label: amount[1], amount: amount[2] };
+
+  return { text: line };
 }
 
 // 표시과목·제2전공 요건의 부족한 점을 이수 유형에 맞게 정리한다.

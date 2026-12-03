@@ -83,14 +83,15 @@ export const coreLiberalArts = {
 };
 
 // ---------- 외국어 강의 이수 의무 (2024학번부터) ----------
-// 교양(기초·중핵·자유선택)과 전공기초 교과목 중 "외국어 강의 A형·B형"으로 지정된 과목을 일정 학점 이상 이수해야 한다.
-// 이수하지 않으면 수료·졸업이 불가능하다. 편입생·외국인 학생은 면제이고, 해외 이수 학점도 인정된다.
-//   requiredCredits  이수해야 하는 최소 학점
-//   countsCoreGlobal true면 중핵교양 글로벌·외국어 영역의 학점을 이 학점에 포함해서 센다
+// 기준이 두 개이고 둘 다 채워야 한다. 이수하지 않으면 수료·졸업이 불가능하다.
+//  ① 특수교육과 최소이수학점: 아래 ②에서 인정하는 과목 + 외국어 강의로 개설된 전공 과목
+//  ② 교양부분 의무: 교양(기초필수·중핵필수·자유선택)과 전공기초 중 "외국어 강의 A형·B형" 과목
+//     편입생·외국인 학생은 ②가 면제이고(①은 면제되지 않는다), 해외에서 취득한 교양·전공기초 학점도 인정된다.
+//   requiredCredits  ① 학과 최소이수학점
+//   liberalCredits   ② 교양·전공기초 최소 학점
+//   countsCoreGlobal true면 중핵교양 글로벌·외국어 영역의 학점을 ②에 포함해서 센다
 export const foreignLanguageRules = {
-  2024: { requiredCredits: 5, countsCoreGlobal: true },
-  2025: { requiredCredits: 6, countsCoreGlobal: true }, // 특수교육과는 6학점
-  2026: { requiredCredits: 6, countsCoreGlobal: true }, // 특수교육과는 6학점
+  2024: { requiredCredits: 6, liberalCredits: 5, countsCoreGlobal: true }, // 2024학번부터 같은 기준
 };
 
 // ---------- 입학년도 ----------

@@ -43,6 +43,7 @@ export default function TeachingPage({ requirement, state, onChange, onBack }) {
   return (
     <RequirementPage title={requirement.title} completed={requirement.completed} onBack={onBack}>
       <section className="card">
+        <h2>이수 현황</h2>
         <StatusLine label="교직소양" value={detail.literacyCredits} target={teaching.literacyCredits} unit="학점" />
         <StatusLine label="교직이론" value={detail.theoryCredits} target={teaching.theoryCredits} unit="학점" />
         <StatusLine label="교육실습 과목" value={detail.practiceCourseCount} target={detail.requiredPractice.courses} unit="과목" />

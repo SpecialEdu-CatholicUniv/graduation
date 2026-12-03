@@ -26,6 +26,11 @@
   --topbar-height: 56px;
   --modal-pink: #f472b6; /* 창의 포인트 색 */
   --color-panel-border: var(--color-border); /* 제목 판의 테두리 */
+  /* 버튼 공통: 모서리, 보조 버튼 바탕, 주 버튼의 은은한 윤기와 그림자 */
+  --button-radius: 12px;
+  --button-tonal: color-mix(in srgb, var(--color-text) 6%, var(--color-card));
+  --button-primary: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-strong) 86%, white), var(--color-primary-strong));
+  --button-glow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 4px 14px color-mix(in srgb, var(--color-primary-strong) 22%, transparent);
   color-scheme: dark;
 }
 
@@ -103,23 +108,24 @@ button.topbar-brand:focus-visible { outline: 2px solid var(--color-primary); out
   height: 34px;
   padding: 0 14px;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 600;
   line-height: 1;
   color: var(--color-text);
   text-decoration: none;
   white-space: nowrap;
-  background: transparent;
+  background: var(--button-tonal);
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: 10px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, filter 0.15s, transform 0.1s;
 }
-.pill:hover { background: var(--color-hover); border-color: var(--color-primary); color: var(--color-primary); }
+.pill:hover { border-color: color-mix(in srgb, var(--color-primary) 60%, var(--color-border)); color: var(--color-primary); }
 .pill:active { transform: scale(0.97); }
 .pill:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .pill.icon-only { width: 34px; padding: 0; }
-.pill.primary { color: var(--color-on-primary); background: var(--color-primary-strong); border-color: var(--color-primary-strong); }
-.pill.primary:hover { filter: brightness(1.1); color: var(--color-on-primary); }
+.pill.primary { color: var(--color-on-primary); font-weight: 700; background: var(--button-primary); border-color: transparent; box-shadow: var(--button-glow); }
+.pill.primary:hover { filter: brightness(1.06); color: var(--color-on-primary); border-color: transparent; }
 
 /* ---------- 화면 공통 ---------- */
 .screen {
@@ -137,12 +143,41 @@ button.topbar-brand:focus-visible { outline: 2px solid var(--color-primary); out
 .help { color: var(--color-muted); font-size: 0.88rem; margin-top: 8px; }
 
 .card {
+  --card-pad-y: 22px;
+  --card-pad-x: 22px;
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: 16px;
-  padding: 22px;
+  padding: var(--card-pad-y) var(--card-pad-x);
 }
 .card h2 { font-size: 1.08rem; margin-bottom: 14px; }
+
+/* 제목줄이 아래 내용과 한 박스로 이어지는 카드
+   - 현황 화면: .card.panel 안에 제목줄(.panel-head) + 내용
+   - 체크 화면(.check-screen): 카드 맨 앞의 h2 또는 .section-head가 그대로 제목줄이 된다 */
+.card.panel { padding: 0; overflow: hidden; }
+.panel-head,
+.check-screen .card > h2:first-child,
+.check-screen .card > .section-head:first-child {
+  padding: 12px 18px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--head-accent, var(--color-primary-strong)) 13%, transparent), transparent 42%), var(--color-hover);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: inset 4px 0 0 var(--head-accent, var(--color-primary-strong)); /* 제목줄 왼쪽의 강조선 */
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* 체크 화면의 제목줄: 카드 여백만큼 바깥으로 넓혀 박스 위쪽에 붙인다 */
+.check-screen .card > h2:first-child,
+.check-screen .card > .section-head:first-child {
+  margin: calc(-1 * var(--card-pad-y)) calc(-1 * var(--card-pad-x)) 14px;
+  padding-inline: var(--card-pad-x);
+  border-radius: 15px 15px 0 0;
+}
+.check-screen .card > .section-head:first-child { min-height: 54px; }
+.check-screen .card > .section-head:first-child:last-child { margin-bottom: calc(-1 * var(--card-pad-y)); border-bottom: none; border-radius: 15px; }
+.check-screen .card > h2:first-child, .check-screen .card > .section-head h2 { font-size: 1rem; }
+.card .panel-head h2 { margin: 0; font-size: 1rem; }
+.panel-head > span { color: var(--color-muted); font-size: 0.85rem; white-space: nowrap; }
+.panel-body { padding: 16px 18px; }
 
 /* ---------- 선택 칩 / 옵션 ---------- */
 .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -220,9 +255,7 @@ button.topbar-brand:focus-visible { outline: 2px solid var(--color-primary); out
 .modal-body { flex: 1 1 auto; min-height: 0; padding: 4px 24px 18px; overflow-y: auto; }
 /* 하단 버튼(추가/닫기): 목록과 따로 있어서 스크롤하지 않아도 항상 보인다 */
 .modal-footer { display: flex; flex: none; justify-content: flex-end; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid var(--color-border); }
-.modal-footer .button { min-width: 96px; min-height: 44px; font-size: 0.95rem; border-radius: 10px; transition: filter 0.15s, border-color 0.15s; }
-.modal-footer .button.primary:hover:not(:disabled) { filter: brightness(1.08); }
-.modal-footer .button.secondary:hover { border-color: var(--modal-pink); }
+.modal-footer .button { min-width: 96px; min-height: 46px; }
 /* 머리글이 없는 확인 창: 구분선 없이 두 버튼을 같은 너비로 */
 .modal:not(:has(.modal-header)) .modal-footer { border-top: none; padding-top: 4px; }
 .modal:not(:has(.modal-header)) .modal-footer .button { flex: 1; }
@@ -273,44 +306,45 @@ button.topbar-brand:focus-visible { outline: 2px solid var(--color-primary); out
 .button-row.left { justify-content: flex-start; margin-top: 12px; flex-wrap: wrap; }
 
 .button {
-  display: inline-block;
-  padding: 10px 20px;
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 20px;
+  font-size: 0.98rem;
+  font-weight: 700;
   font-family: inherit;
+  line-height: 1.35;
   text-align: center;
   text-decoration: none;
-  border-radius: 10px;
+  border-radius: var(--button-radius);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: filter 0.15s, border-color 0.15s, background 0.15s;
+  transition: filter 0.15s, border-color 0.15s, background 0.15s, transform 0.1s;
 }
-.button.primary:hover:not(:disabled) { filter: brightness(1.08); }
-.button.secondary:hover:not(:disabled) { border-color: var(--color-primary); }
-.button.primary { background: var(--color-primary-strong); color: var(--color-on-primary); }
-.button.secondary { background: var(--color-card); border-color: var(--color-border); color: var(--color-text); }
-.button.danger { background: var(--color-card); border-color: var(--color-border); color: var(--color-danger); }
-.button.small { padding: 6px 12px; font-size: 0.88rem; }
-.button:disabled { opacity: 0.45; cursor: not-allowed; }
+.button.primary { background: var(--button-primary); color: var(--color-on-primary); box-shadow: var(--button-glow); }
+.button.primary:hover:not(:disabled) { filter: brightness(1.06); }
+.button.secondary { background: var(--button-tonal); border-color: var(--color-border); color: var(--color-text); }
+.button.secondary:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-primary) 60%, var(--color-border)); }
+.button.danger { background: color-mix(in srgb, var(--color-danger) 10%, var(--color-card)); border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border)); color: var(--color-danger); }
+.button.danger:hover:not(:disabled) { border-color: var(--color-danger); }
+.button.small { min-height: 34px; padding: 4px 12px; white-space: nowrap; font-size: 0.86rem; font-weight: 600; border-radius: 10px; }
+.button:active:not(:disabled) { transform: scale(0.98); }
+.button:disabled { opacity: 0.45; box-shadow: none; cursor: not-allowed; }
 .button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 /* ---------- 요건 현황 ---------- */
 /* 진행률 카드: 남은 요건 수를 가장 크게 보여준다 */
-.progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.progress-head strong { font-size: 1.3rem; letter-spacing: -0.02em; }
-.progress-head em { padding: 0 2px; font-size: 2.4rem; font-style: normal; line-height: 1; color: var(--color-primary); }
-.progress-head span { color: var(--color-muted); font-size: 0.9rem; white-space: nowrap; }
+.progress-head strong { font-size: 1.2rem; letter-spacing: -0.02em; }
+.progress-head em { padding: 0 2px; font-size: 2rem; font-style: normal; line-height: 1; color: var(--color-primary); }
 .progress-segments { display: flex; gap: 4px; }
 .progress-segments span { flex: 1; height: 10px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 999px; transition: background 0.3s, border-color 0.3s; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .progress-segments span.filled { background: var(--color-primary-strong); border-color: var(--color-primary-strong); }
 .success-note { margin-top: 12px; color: var(--color-success); font-weight: 600; }
 
-/* 요건 묶음(학점·교양·전공·교직)과 그 제목 줄 */
-.group-head { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 6px; }
-.group-head h2 { font-size: 0.95rem; }
-.group-head span { color: var(--color-muted); font-size: 0.85rem; }
-
-.requirement-list { list-style: none; margin: 0; }
-.requirement-list.card { padding: 4px; }
+/* 요건 묶음(학점·교양·전공·교직)의 목록. 제목줄은 .panel-head를 쓴다 */
+.requirement-list { list-style: none; margin: 0; padding: 4px; }
 .requirement-list li + li { border-top: 1px solid var(--color-border); }
 
 /* 요건 한 줄: 눌러서 체크 화면으로 이동하는 버튼 */
@@ -359,9 +393,6 @@ button.topbar-brand:focus-visible { outline: 2px solid var(--color-primary); out
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* "아직 남은 일" 목록 */
-.shortfall-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.shortfall-list strong { display: block; }
-.shortfall-list ul { margin: 4px 0 0; padding-left: 20px; color: var(--color-muted); font-size: 0.9rem; }
 
 .status {
   min-width: 56px;
@@ -379,9 +410,9 @@ button.topbar-brand:focus-visible { outline: 2px solid var(--color-primary); out
 .help + .chip-group { margin-top: 14px; }
 .chip-group + .field { margin-top: 16px; }
 
-/* 영역별 카드: 부족한 영역은 테두리·배경을 강조하고, 채운 영역은 초록 띠로 구분한다 */
-.card.area-todo { border-color: var(--color-todo); border-left-width: 5px; background: linear-gradient(var(--color-todo-soft), var(--color-todo-soft)), var(--color-card); }
-.card.area-done { border-left: 5px solid var(--color-success); }
+/* 영역별 카드: 제목줄의 강조색으로 부족한 영역(주황)과 채운 영역(초록)을 구분한다 */
+.card.area-todo { --head-accent: var(--color-todo); border-color: color-mix(in srgb, var(--color-todo) 55%, var(--color-border)); }
+.card.area-done { --head-accent: var(--color-success); }
 
 /* ---------- 요건별 체크 화면 ---------- */
 /* "현황으로 / 완료" 줄: 스크롤해도 상단 바 바로 아래에 붙어서 따라온다 */
@@ -490,7 +521,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .accent-value { margin-left: 4px; color: var(--color-primary); }
 
 /* 학점 +/- 입력 */
-.stepper { display: inline-flex; align-items: center; height: 42px; border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; background: var(--color-bg); }
+.stepper { display: inline-flex; align-items: center; height: 42px; border: 1px solid var(--color-border); border-radius: var(--button-radius); overflow: hidden; background: var(--color-bg); }
 .stepper button { display: grid; place-content: center; width: 40px; height: 100%; color: var(--color-text); background: transparent; border: none; cursor: pointer; transition: background 0.15s; }
 .stepper button:hover:not(:disabled) { background: var(--color-hover); color: var(--color-primary); }
 .stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
@@ -500,6 +531,25 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .status-chip { padding: 2px 10px; font-size: 0.8rem; font-weight: 600; color: var(--color-primary); background: var(--color-primary-soft); border-radius: 999px; white-space: nowrap; }
 
 .status-line { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+
+/* 외국어 강의 화면: 두 기준, 학점 입력 줄, 예외 체크 */
+.foreign-goals { padding-bottom: 6px; border-bottom: 1px solid var(--color-border); }
+.foreign-goals .status-line { gap: 12px; }
+.foreign-goals .status-line > span:first-child { font-weight: 700; }
+.foreign-goals small { display: block; font-size: 0.8rem; font-weight: 400; color: var(--color-muted); }
+.foreign-goals .status { flex: none; }
+/* 안내 창의 "항목 이름 - 내용" 줄 */
+.guide-rows { margin: 0; padding: 0 14px; }
+.guide-rows > div { display: flex; gap: 12px; padding: 10px 0; line-height: 1.55; }
+.guide-rows > div + div { border-top: 1px solid var(--color-border); }
+.guide-rows dt { flex: none; width: 5.4em; font-size: 0.86rem; font-weight: 700; color: var(--color-muted); }
+.guide-rows dd { flex: 1; margin: 0; font-size: 0.93rem; }
+.guide-rows strong { color: var(--color-primary); }
+.report-rows.foreign-rows { padding: 0; margin-top: 6px; }
+.foreign-rows .report-row { align-items: center; }
+.foreign-rows small { display: block; font-size: 0.8rem; color: var(--color-muted); }
+.foreign-rows .stepper { flex: none; }
+.foreign-checks { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--color-border); }
 
 .badge {
   display: inline-block;
@@ -534,17 +584,31 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .notice-list a { color: var(--color-primary); }
 
 /* ---------- 체크한 과목 한눈에 보기 ---------- */
-.overview-section { margin-top: 16px; }
-.overview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 4px; border-bottom: 1px solid var(--color-border); }
-.overview-head h3 { margin: 0; font-size: 1rem; color: var(--color-primary); }
-.overview-list { list-style: none; margin: 0; padding: 0; }
-.overview-list li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--color-border); font-size: 0.93rem; }
-.overview-list li span:first-child { overflow-wrap: anywhere; }
-.overview-list .meta { text-align: right; }
-/* 영역(기본이수·교과교육·교직이론 등) 사이의 구분선 */
-.overview-group h4 { margin: 10px 0 2px; font-size: 0.9rem; }
-.overview-group + .overview-group { margin-top: 12px; border-top: 1px solid var(--color-text); }
-.overview-group .overview-list li:last-child { border-bottom: none; }
+/* "아직 남은 일"·"체크한 과목" 창(과 인쇄): 영역마다 제목줄이 이어진 박스, 안에는 한 줄에 한 가지씩 */
+.modal.modal-report .modal-body { padding: 14px; background: var(--color-bg); }
+.report-list { display: flex; flex-direction: column; gap: 12px; }
+.report-list > .card.panel { flex: none; padding: 0; border-radius: 12px; }
+.report-list .panel-head { padding: 10px 14px; }
+.card .panel-head h3 { margin: 0; font-size: 1rem; }
+.card.report-empty .panel-head { border-bottom: none; }
+.card.report-empty .panel-head h3 { color: var(--color-muted); }
+
+.report-rows { list-style: none; margin: 0; padding: 0 14px; line-height: 1.5; }
+.report-rows > li { padding: 10px 0; overflow-wrap: anywhere; }
+.report-rows > li + li { border-top: 1px solid var(--color-border); }
+/* 이름은 왼쪽, 값은 오른쪽 */
+.report-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.report-row > span:first-child { flex: 1; min-width: 0; }
+.report-detail { flex: none; max-width: 48%; font-size: 0.86rem; text-align: right; color: var(--color-muted); }
+.report-amount { flex: none; font-weight: 700; white-space: nowrap; color: var(--color-todo); }
+/* 남은 과목: 과목마다 한 칸씩 */
+.report-label { display: block; margin-bottom: 6px; font-size: 0.86rem; font-weight: 600; color: var(--color-muted); }
+.report-courses ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.report-courses ul li { padding: 3px 10px; font-size: 0.92rem; border: 1px solid var(--color-border); border-radius: 8px; }
+/* 박스 안의 영역 제목 띠 */
+.report-group { margin: 0; padding: 6px 14px; font-size: 0.82rem; color: var(--color-muted); background: color-mix(in srgb, var(--color-hover) 55%, transparent); border-bottom: 1px solid var(--color-border); }
+.report-list .panel-head + div .report-group { border-top: none; }
+.report-list div + div > .report-group { border-top: 1px solid var(--color-border); }
 
 /* ---------- 현황 화면의 제목 판 ---------- */
 .title-panel {
@@ -572,28 +636,59 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .keep-together { white-space: nowrap; }
 
 /* ---------- 백업(저장/불러오기) ---------- */
-.save-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.save-tile {
+/* 요건 목록과 같은 모양의 줄 목록: 둥근 아이콘 + 할 일 ("결과 확인"·저장 카드에서 함께 쓴다) */
+.menu-list { display: flex; flex-direction: column; padding: 4px; }
+.menu-list > .menu-row + .menu-row { border-top: 1px solid var(--color-border); } /* 줄 사이 구분선 */
+.menu-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 16px 8px 14px;
+  gap: 14px;
+  min-height: 62px;
+  padding: 12px;
   font-family: inherit;
-  font-size: 0.92rem;
-  font-weight: 600;
-  text-align: center;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
   color: var(--color-text);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  background: none;
+  border: none;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: background 0.15s;
 }
-.save-tile:hover { border-color: var(--color-primary); background: var(--color-hover); }
-.save-tile:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.save-icon { display: grid; place-content: center; width: 40px; height: 40px; color: var(--color-primary); background: var(--color-primary-soft); border-radius: 50%; }
+.menu-row:hover { background: var(--color-hover); }
+.menu-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.menu-icon { display: grid; place-content: center; flex: none; width: 36px; height: 36px; color: var(--color-primary); background: var(--color-primary-soft); border-radius: 50%; }
 .file-button input { display: none; }
+
+/* ---------- 뒤로가기 안내: 화면 아래에 잠깐 떴다 사라진다 ---------- */
+.exit-hint {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 50;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  color: var(--color-bg);
+  background: var(--color-text);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- 화면 전환: 책장을 넘기듯 옆으로 밀린다 (hooks/pageTurn.js) ----------
+   바뀌는 동안에만 html[data-turn]이 붙는다. 상단 바는 따로 이름을 주어 제자리에 둔다. */
+html[data-turn] .topbar { view-transition-name: topbar; }
+html[data-turn]::view-transition-old(root),
+html[data-turn]::view-transition-new(root) { mix-blend-mode: normal; animation-duration: 0.32s; animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); animation-fill-mode: both; }
+html[data-turn="forward"]::view-transition-old(root) { animation-name: page-out-left; }
+html[data-turn="forward"]::view-transition-new(root) { animation-name: page-in-right; }
+html[data-turn="backward"]::view-transition-old(root) { animation-name: page-out-right; }
+html[data-turn="backward"]::view-transition-new(root) { animation-name: page-in-left; }
+@keyframes page-out-left { to { transform: translateX(-100%); } }
+@keyframes page-in-right { from { transform: translateX(100%); } }
+@keyframes page-out-right { to { transform: translateX(100%); } }
+@keyframes page-in-left { from { transform: translateX(-100%); } }
 
 /* ---------- 안내 배너 ---------- */
 .warning-banner {
@@ -628,7 +723,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
   .screen-header .title-panel h1 { font-size: 1.85rem; }
   .title-panel { padding: 16px; }
   .page-title h1 { font-size: 1.35rem; }
-  .card { padding: 18px 16px; }
+  .card { --card-pad-y: 18px; --card-pad-x: 16px; }
 
   /* 하단 버튼은 가로로 꽉 채워 누르기 쉽게 한다 */
   .button-row .button { flex: 1; }
@@ -650,6 +745,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
   :root {
     --color-bg: #ffffff;
     --color-card: #ffffff;
+    --color-hover: #f2f2f2; /* 제목줄 바탕 */
     --color-border: #cccccc;
     --color-text: #000000;
     --color-muted: #444444;
@@ -700,12 +796,8 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 /* 버튼이 없는 안내 창은 위아래 여백을 맞춘다 */
 .modal:not(:has(.modal-footer)) .modal-message { padding-bottom: 14px; }
 
-/* ---------- 현황 화면: 창을 여는 버튼 줄, 인쇄 전용 내용 ---------- */
-.action-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.action-row .button { flex: 1 1 200px; }
-.action-row .button { transition: border-color 0.15s; }
-.action-row .button:hover, .action-row .button:focus-visible { border-color: var(--modal-pink); } /* 창의 분홍 포인트와 같은 색 */
 .print-only { display: none; }
+.print-section h2 { margin: 18px 0 10px; font-size: 1.1rem; }
 
 /* ---------- 교직소양: 둘 중 하나만 이수하는 과목 묶음 (구분선 + 제목 한 줄) ---------- */
 .choice-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-border); }

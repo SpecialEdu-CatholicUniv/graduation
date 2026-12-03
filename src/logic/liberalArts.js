@@ -71,10 +71,11 @@ export function evaluateCoreLiberal(state) {
 
 // ===== 외국어 강의 이수 의무 (2024학번부터) =====
 
-// 외국어 강의 이수 의무를 판정한다.
-// 이수 학점 = (중핵교양 글로벌·외국어 영역에서 입력한 학점, 그 학번에서 포함해 주는 경우)
-//            + (중핵교양에서 입력한 영어 강의 "○○(영어)" 학점, 예: I-DESIGN(영어)) + 학생이 입력한 그 외 외국어 강의 학점
-// 편입생·외국인 학생 면제(또는 해외 이수로 충족)라고 체크했거나,
+// 외국어 강의 이수 의무를 판정한다. 두 기준(rules/liberalArts.js 참고)을 모두 채워야 한다.
+// ② 교양·전공기초 학점 = (중핵교양 글로벌·외국어 영역에서 입력한 학점, 그 학번에서 포함해 주는 경우)
+//     + (중핵교양에서 입력한 영어 강의 "○○(영어)" 학점, 예: I-DESIGN(영어)) + 학생이 입력한 그 외 교양·전공기초 외국어 강의 학점
+// ① 학과 학점 = ② + 학생이 입력한 전공 외국어 강의 학점
+// 면제(편입생·외국인 학생) 또는 해외 이수로 충족했다고 체크하면 ②만 채운 것으로 본다.
 // "요건을 모두 만족하였습니다"를 체크했다면(allConfirmed) 학점과 상관없이 이수로 본다.
 // 이 의무가 없는 학번(2023학번 이전)이면 null을 돌려준다.
 export function evaluateForeignLanguage(state) {
@@ -92,20 +93,27 @@ export function evaluateForeignLanguage(state) {
     .filter((course) => isEnglishCourse(course.name) && course.area !== "글로벌·외국어")
     .reduce((sum, course) => sum + course.credits, 0);
   const extraCredits = state.foreignLanguageCredits ?? 0;
+  const majorCredits = state.foreignLanguageMajorCredits ?? 0;
   const exempt = state.foreignLanguageExempt === true;
-  const earnedCredits = coreGlobalCredits + englishCourseCredits + extraCredits;
+  const liberalCredits = coreGlobalCredits + englishCourseCredits + extraCredits;
+  const earnedCredits = liberalCredits + majorCredits;
   const allConfirmed = state.foreignLanguageAllConfirmed === true;
+  const liberalCompleted = exempt || liberalCredits >= rule.liberalCredits;
 
   return {
-    completed: allConfirmed || exempt || earnedCredits >= rule.requiredCredits,
+    completed: allConfirmed || (liberalCompleted && earnedCredits >= rule.requiredCredits),
     allConfirmed,
-    requiredCredits: rule.requiredCredits,
+    requiredCredits: rule.requiredCredits, // 학과 최소이수학점
+    earnedCredits, // 학과 기준으로 센 학점
+    liberalRequired: rule.liberalCredits,
+    liberalCredits,
+    liberalCompleted,
     countsCoreGlobal: rule.countsCoreGlobal,
     coreGlobalCredits,
     englishCourseCredits,
     extraCredits,
+    majorCredits,
     exempt,
-    earnedCredits,
   };
 }
 

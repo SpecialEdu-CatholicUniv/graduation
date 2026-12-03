@@ -79,6 +79,7 @@ export default function SpecialEducationPage({ requirement, result, state, onCha
   return (
     <RequirementPage title={requirement.title} completed={requirement.completed} onBack={onBack}>
       <section className="card">
+        <h2>이수 현황</h2>
         <StatusLine label="기본이수과목" value={detail.basicCourseCount} target={specialEducation.basicCourses} unit="과목" />
         <StatusLine label="기본이수 학점" value={detail.basicCredits} target={specialEducation.basicCredits} unit="학점" />
         <StatusLine label="전체 과목" value={detail.courseCount} target={specialEducation.totalCourses} unit="과목" />

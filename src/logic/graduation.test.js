@@ -308,15 +308,40 @@ test("외국어 강의 이수 의무는 2024학번부터 있고, 2023학번 이�
   assert.ok(findRequirement(evaluateGraduation(createInitialState(2024)), "foreignLanguage"));
 });
 
-test("외국어 강의 2024학번: 5학점 이상, 중핵 글로벌·외국어 학점이 포함된다", () => {
+test("외국어 강의: 학과 6학점과 교양·전공기초 5학점을 모두 채워야 한다", () => {
   const state = createInitialState(2024);
+  const foreign = () => findRequirement(evaluateGraduation(state), "foreignLanguage");
   state.coreLiberalCourses = [{ area: "글로벌·외국어", credits: 3 }];
-  const before = findRequirement(evaluateGraduation(state), "foreignLanguage");
-  assert.equal(before.detail.earnedCredits, 3);
-  assert.equal(before.completed, false);
+  assert.equal(foreign().detail.liberalCredits, 3);
+  assert.equal(foreign().completed, false);
 
-  state.foreignLanguageCredits = 2; // 3 + 2 = 5학점
-  assert.equal(findRequirement(evaluateGraduation(state), "foreignLanguage").completed, true);
+  // 교양 5학점만 채우면 학과 6학점에 모자란다
+  state.foreignLanguageCredits = 2;
+  assert.equal(foreign().detail.liberalCompleted, true);
+  assert.equal(foreign().completed, false);
+
+  // 전공 외국어 강의는 학과 학점에만 더해진다
+  state.foreignLanguageMajorCredits = 1;
+  assert.equal(foreign().detail.earnedCredits, 6);
+  assert.equal(foreign().detail.liberalCredits, 5);
+  assert.equal(foreign().completed, true);
+
+  // 학과 6학점을 채워도 교양이 5학점 미만이면 미이수
+  state.foreignLanguageCredits = 0;
+  state.foreignLanguageMajorCredits = 3;
+  assert.equal(foreign().detail.earnedCredits, 6);
+  assert.equal(foreign().completed, false);
+});
+
+test("외국어 강의: 면제·해외 이수는 교양 5학점만 채운 것으로 보고, 학과 6학점은 따로 채워야 한다", () => {
+  const state = createInitialState(2025);
+  const foreign = () => findRequirement(evaluateGraduation(state), "foreignLanguage");
+  state.foreignLanguageExempt = true;
+  assert.equal(foreign().detail.liberalCompleted, true);
+  assert.equal(foreign().completed, false);
+
+  state.foreignLanguageMajorCredits = 6;
+  assert.equal(foreign().completed, true);
 });
 
 test("외국어 강의 2025·2026학번: 6학점 이상, 중핵 글로벌·외국어 학점이 포함된다", () => {
@@ -349,6 +374,7 @@ test("외국어 강의: 학번별 과목 선택 목록의 글로벌·외국어 �
 test("외국어 강의: 면제(편입생·외국인 등)로 체크하면 이수로 본다", () => {
   const state = createInitialState(2025);
   state.foreignLanguageExempt = true;
+  state.foreignLanguageMajorCredits = 6; // 면제는 교양부분만이라 학과 학점은 따로 채운다
   assert.equal(findRequirement(evaluateGraduation(state), "foreignLanguage").completed, true);
 });
 
@@ -442,7 +468,7 @@ test("복수전공은 교육실습이 3과목 6학점 필요하다", () => {
 });
 
 test("외국어 강의 이수: DESIGN 영어 강의 \"(영어)\"는 외국어 강의 학점에 포함되고, DESIGN 영역 학점으로도 인정된다", () => {
-  const state = createInitialState(2024); // 외국어 강의 5학점 (글로벌·외국어 영역 포함)
+  const state = createInitialState(2024); // 외국어 강의 6학점 (글로벌·외국어 영역 포함)
   const foreign = (s) => findRequirement(evaluateGraduation(s), "foreignLanguage");
 
   // 일반 DESIGN 과목은 외국어 강의로 세지 않는다
@@ -456,7 +482,7 @@ test("외국어 강의 이수: DESIGN 영어 강의 \"(영어)\"는 외국어 �
   ];
   assert.equal(foreign(state).detail.englishCourseCredits, 6);
   assert.equal(foreign(state).detail.earnedCredits, 6);
-  assert.equal(foreign(state).completed, true); // 5학점 기준 충족
+  assert.equal(foreign(state).completed, true); // 6학점 기준 충족
 
   // DESIGN 영역 6학점으로도 인정된다
   assert.equal(findRequirement(evaluateGraduation(state), "coreLiberal").detail.areas.find((area) => area.name === "DESIGN").earned, 6);

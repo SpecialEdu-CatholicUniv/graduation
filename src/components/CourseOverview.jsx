@@ -17,34 +17,35 @@ export default function CourseOverview({ state, result }) {
   const sections = buildCourseOverview(state, result);
 
   return (
-    <div className="overview-body">
-      {sections.map((section) => (
-        <div key={section.id} className="overview-section">
-          <div className="overview-head">
-            <h3>{section.title}</h3>
-            {section.summary && <span className="meta">{section.summary}</span>}
-          </div>
+    <div className="report-list">
+      {sections.map((section) => {
+        const isEmpty = section.items.length === 0;
 
-          {section.items.length === 0 ? (
-            <p className="meta">체크한 내용이 없어요.</p>
-          ) : (
-            // 영역이 나뉘는 곳에는 구분선과 영역 제목을 넣는다
-            groupByArea(section.items).map((group) => (
-              <div key={group.title ?? section.id} className="overview-group">
-                {group.title && <h4>{group.title}</h4>}
-                <ul className="overview-list">
+        // 영역마다 한 박스. 체크한 것이 없는 영역은 제목줄만 남겨 짧게 보여준다.
+        return (
+          <section key={section.id} className={`card panel ${isEmpty ? "report-empty" : ""}`}>
+            <div className="panel-head">
+              <h3>{section.title}</h3>
+              <span>{isEmpty ? "체크 없음" : section.summary}</span>
+            </div>
+
+            {/* 영역이 나뉘는 곳에는 영역 제목 띠를 넣는다 */}
+            {groupByArea(section.items).map((group) => (
+              <div key={group.title ?? section.id}>
+                {group.title && <h4 className="report-group">{group.title}</h4>}
+                <ul className="report-rows">
                   {group.items.map((item, index) => (
-                    <li key={`${item.name}-${index}`}>
+                    <li key={`${item.name}-${index}`} className="report-row">
                       <span>{item.name}</span>
-                      <span className="meta">{item.detail}</span>
+                      <span className="report-detail">{item.detail}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-            ))
-          )}
-        </div>
-      ))}
+            ))}
+          </section>
+        );
+      })}
     </div>
   );
 }

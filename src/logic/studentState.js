@@ -45,8 +45,11 @@ export function createInitialState(admissionYear, trackId = "first-major", secon
     // "외국어 강의 이수 요건을 모두 만족하였습니다" 체크. 체크하면 학점을 입력하지 않아도 이수한 것으로 본다.
     foreignLanguageAllConfirmed: false,
 
-    // 외국어 강의 이수 의무(2024학번부터): 중핵 글로벌·외국어 외에 이수한 외국어 강의(A·B형) 학점
+    // 외국어 강의 이수 의무(2024학번부터): 중핵교양 외에 교양·전공기초에서 이수한 외국어 강의(A·B형) 학점
     foreignLanguageCredits: 0,
+
+    // 외국어 강의 이수 의무: 전공(전공기초 제외) 과목 중 외국어 강의로 이수한 학점. 학과 최소이수학점에만 반영된다.
+    foreignLanguageMajorCredits: 0,
 
     // 외국어 강의 이수 의무: 편입생·외국인 학생 면제이거나 해외 이수로 충족했는지
     foreignLanguageExempt: false,

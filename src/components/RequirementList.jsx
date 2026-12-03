@@ -6,11 +6,11 @@ import Icon from "./Icon.jsx";
 const GROUPS = [
   { title: "학점", ids: ["totalCredits"] },
   { title: "교양", ids: ["basicLiberal", "coreLiberal", "foreignLanguage"] },
-  { title: "전공", ids: ["majorBasic", "subjectArea", "secondMajor", "specialEducation"] },
-  { title: "교직 · 인증", ids: ["teaching", "certification"] },
+  { title: "전공", ids: ["majorBasic", "subjectArea", "secondMajor", "specialEducation", "certification"] },
+  { title: "교직", ids: ["teaching"] },
 ];
 
-// 현황 화면의 요건 목록. 묶음별 카드 안에 요건 한 줄씩을 보여준다.
+// 현황 화면의 요건 목록. 묶음별 카드(제목줄 + 목록) 안에 요건 한 줄씩을 보여준다.
 // - requirements: 판정 결과의 요건 목록
 // - availablePageIds: 눌러서 들어갈 수 있는 요건 id 목록
 // - onOpen(id): 요건을 눌렀을 때
@@ -21,12 +21,12 @@ export default function RequirementList({ requirements, availablePageIds, onOpen
     const doneCount = members.filter((requirement) => requirement.completed).length;
 
     return (
-      <section key={group.title} className="requirement-group">
-        <div className="group-head">
+      <section key={group.title} className="card panel">
+        <div className="panel-head">
           <h2>{group.title}</h2>
           <span>{doneCount} / {members.length}</span>
         </div>
-        <ul className="requirement-list card">
+        <ul className="requirement-list">
           {members.map((requirement) => (
             <RequirementRow
               key={requirement.id}

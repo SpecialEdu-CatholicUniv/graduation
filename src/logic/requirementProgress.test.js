@@ -17,7 +17,7 @@ test("진행 항목: 교직과정은 소양·이론·실습의 현재 값과 목
 test("진행 정도: 이수하면 1, 아직이면 값이 다 차도 1이 되지 않는다", () => {
   assert.equal(getProgressRatio({ id: "certification", completed: true, detail: {} }), 1);
 
-  const full = { id: "foreignLanguage", completed: false, detail: { earnedCredits: 99, requiredCredits: 5 } };
+  const full = { id: "coreLiberal", completed: false, detail: { earnedCredits: 99, requiredCredits: 5 } };
   assert.equal(getProgressRatio(full), 0.9);
 });
 

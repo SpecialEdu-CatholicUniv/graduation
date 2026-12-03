@@ -24,9 +24,17 @@ export function listProgressItems(requirement) {
 
     case "basicLiberal":
     case "coreLiberal":
-    case "foreignLanguage":
       if (detail.allConfirmed || detail.exempt) return [];
       return [{ label: "이수", value: detail.earnedCredits, target: detail.requiredCredits, unit: "학점" }];
+
+    case "foreignLanguage":
+      if (detail.allConfirmed) return [];
+      return [
+        { label: "학과", value: detail.earnedCredits, target: detail.requiredCredits, unit: "학점" },
+        detail.exempt
+          ? { label: "교양 면제·해외 이수", done: true }
+          : { label: "교양", value: detail.liberalCredits, target: detail.liberalRequired, unit: "학점" },
+      ];
 
     case "majorBasic":
       return [

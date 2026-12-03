@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icon.jsx";
+import { useCloseOnBack } from "../hooks/useBackButton.js";
 
 // 닫힐 때 fade 시간 (여는 효과는 index.css의 modal-fade-in)
 const FADE_OUT_MS = 180;
@@ -38,7 +39,7 @@ function fadeOutCopy(backdrop) {
 //   ① 머리글(title + 닫기 X)  ② toolbar(선택: 안내 글·검색칸)  ③ children(스크롤)  ④ footer(선택: 하단 고정 버튼)
 // - title: 창 제목
 // - showHeader: false면 머리글(제목 + 닫기 X)을 숨긴다. 이때도 title은 스크린리더가 읽는 창 이름으로 쓴다.
-// - onClose: 닫기 (X 버튼, 바깥 영역 클릭, Esc 키)
+// - onClose: 닫기 (X 버튼, 바깥 영역 클릭, Esc 키, 브라우저 뒤로가기)
 // - toolbar: 목록 위에 고정해서 보여줄 내용 (선택)
 // - footer: 맨 아래에 고정해서 보여줄 내용, 예: 추가/닫기 버튼 (선택)
 // - className: 창에 덧붙일 CSS 클래스, 예: 테두리 색을 바꾸는 "modal-pink" (선택)
@@ -48,7 +49,7 @@ function fadeOutCopy(backdrop) {
 export default function Modal({ title, onClose, toolbar = null, footer = null, className = "", showHeader = true, children }) {
   const dialogRef = useRef(null);
   const backdropRef = useRef(null);
-  // 창을 연 요소. 검색칸의 autoFocus가 포커스를 가져가기 전에 알아야 하므로 첫 렌더링 때 기억한다.
+  // 창을 연 요소. 창 안으로 포커스가 옮겨지기 전에 알아야 하므로 첫 렌더링 때 기억한다.
   const [opener] = useState(() => document.activeElement);
 
   // layout effect의 정리 함수는 창이 화면에서 지워지기 전에 실행되므로, 이때 모습을 복사할 수 있다.
@@ -61,6 +62,7 @@ export default function Modal({ title, onClose, toolbar = null, footer = null, c
   // 아래 effect는 창이 열릴 때 한 번만 실행되게 한다. (안 그러면 검색칸에 글자를 칠 때마다 포커스가 풀린다)
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  useCloseOnBack(onCloseRef);
 
   // Esc 키로 닫기 + 뒤쪽 화면 스크롤 막기 + 포커스 가두기·돌려주기
   useEffect(() => {

@@ -81,11 +81,13 @@ export function buildCourseOverview(state, result) {
   if (foreign) {
     const foreignItems = [];
     if (foreign.allConfirmed) foreignItems.push({ name: "외국어 강의 이수 요건을 모두 만족하였습니다", detail: "직접 체크", credits: 0 });
-    if (foreign.exempt) foreignItems.push({ name: "면제 또는 해외 이수로 충족", detail: "직접 체크", credits: 0 });
+    if (foreign.exempt) foreignItems.push({ name: "교양 면제 또는 해외 이수로 충족", detail: "직접 체크", credits: 0 });
     if (foreign.coreGlobalCredits > 0) foreignItems.push({ name: "중핵교양 글로벌·외국어", detail: `${foreign.coreGlobalCredits}학점`, credits: 0 });
     if (foreign.englishCourseCredits > 0) foreignItems.push({ name: "중핵교양 영어 강의", detail: `${foreign.englishCourseCredits}학점`, credits: 0 });
-    if (foreign.extraCredits > 0) foreignItems.push({ name: "그 외 외국어 강의(A·B형)", detail: `${foreign.extraCredits}학점`, credits: 0 });
-    sections.push({ id: "foreignLanguage", title: "외국어 강의 이수", summary: `${foreign.earnedCredits} / ${foreign.requiredCredits}학점`, items: foreignItems });
+    if (foreign.extraCredits > 0) foreignItems.push({ name: "그 외 교양·전공기초(A·B형)", detail: `${foreign.extraCredits}학점`, credits: 0 });
+    if (foreign.majorCredits > 0) foreignItems.push({ name: "전공 외국어 강의", detail: `${foreign.majorCredits}학점`, credits: 0 });
+    const summary = `학과 ${foreign.earnedCredits}/${foreign.requiredCredits} · 교양 ${foreign.liberalCredits}/${foreign.liberalRequired}학점`;
+    sections.push({ id: "foreignLanguage", title: "외국어 강의 이수", summary, items: foreignItems });
   }
 
   // ----- 전공기초 -----
