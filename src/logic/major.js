@@ -13,7 +13,7 @@ import { majorCourses } from "../rules/courses.js";
 import { specialEducation, jobEducation, duplication } from "../rules/requirements.js";
 import { getTrack, sumCredits } from "./utils.js";
 import { evaluateSubjectEducation, evaluateSpecialCurriculum } from "./subjectEducation.js";
-import { evaluateSecondMajorBasic, findSecondMajorDepartment, hasDepartmentChecklist } from "./secondMajorCourses.js";
+import { evaluateSecondMajorBasic, evaluateSecondMajorTotal, findSecondMajorDepartment, hasDepartmentChecklist } from "./secondMajorCourses.js";
 
 // "특수교육대상학생진단및평가": 특수교육/직업교육 기본이수 중 한쪽을 골라서 이수하는 특별 과목
 //  - 특수교육 기본이수로 선택 → 특수교육에서만 인정 (직업교육에는 들어가지 않음)
@@ -199,8 +199,8 @@ export function evaluateSecondMajor(state) {
   }
 
   const required = track.secondMajor;
-  // 특수교육 교육과정영역 학점은 제2전공 전체 학점에 더한다.
-  const entered = { ...state.secondMajorCredits, total: state.secondMajorCredits.total + specialCurriculum.credits };
+  // 전체 학점은 체크한 과목의 학점보다 작게 보지 않는다.
+  const entered = { ...state.secondMajorCredits, total: evaluateSecondMajorTotal(state).total };
 
   const completed = entered.total >= required.credits && entered.basic >= required.basicCredits && areasCompleted;
 
@@ -231,7 +231,7 @@ export function evaluateMajorCredits(state, sides) {
 // 제2전공 학과를 고른 경우의 판정.
 //  1) 기본이수과목: 엑셀 기준 항목을 모두 채웠는가 (체크리스트)
 //  2) 총 이수학점: 학과마다 기준이 달라서, 학생이 입력한 "기준 학점" 이상을 이수했는가
-//     (입력한 학점 + 체크한 특수교육 교육과정영역 학점)
+//     (입력한 학점. 체크한 과목의 학점보다 작으면 체크한 과목의 학점)
 //  3) 교과교육영역·특수교육 교육과정영역: 과목을 모두 체크했는가
 // 기준 학점을 아직 입력하지 않았으면(0) 총 이수학점은 미이수로 본다.
 function evaluateSecondMajorByDepartment(state, areas, areasCompleted) {
@@ -239,7 +239,7 @@ function evaluateSecondMajorByDepartment(state, areas, areasCompleted) {
   const basic = evaluateSecondMajorBasic(state);
 
   const requiredTotal = state.secondMajorRequiredTotal ?? 0;
-  const earnedTotal = state.secondMajorCredits.total + areas.specialCurriculum.credits;
+  const earnedTotal = evaluateSecondMajorTotal(state).total;
   const totalCompleted = requiredTotal > 0 && earnedTotal >= requiredTotal;
 
   // 학과에서 이수를 확인받았다고 체크하면 기본이수·총 학점 입력과 상관없이 인정한다. (두 과목 영역은 예외)

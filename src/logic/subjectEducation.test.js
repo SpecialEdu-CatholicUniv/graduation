@@ -106,7 +106,7 @@ test("교과교육영역: 전문상담교사(2급)는 제외, 제1전공심화�
   for (const [trackId] of SECOND_MAJOR_TRACKS) {
     const state = checkSpecialCurriculum(stateExceptAreas(trackId, "전문상담교사(2급)"));
     state.secondMajorConfirmed = true;
-    assert.deepEqual(evaluateSubjectEducation(state), { items: [], missing: [], completed: true }, trackId);
+    assert.deepEqual(evaluateSubjectEducation(state), { items: [], missing: [], credits: 0, completed: true }, trackId);
     assert.equal(secondMajorRequirement(state).completed, true, trackId);
   }
   assert.deepEqual(evaluateSubjectEducation(createInitialState(2026, "first-major")).items, []);
@@ -123,14 +123,16 @@ test("교과교육영역: true가 아닌 저장값은 체크로 보지 않는다
 
 // ---------- 특수교육 교육과정영역 ----------
 
-test("교육과정영역: 부전공·특수 2전공은 3과목 필수이고 9학점이 총 이수학점에 더해진다", () => {
-  for (const [trackId, required] of [["minor", 38], ["double-special", 50]]) {
+test("교육과정영역: 부전공·특수 2전공은 3과목 필수이고 학점을 입력값에 더하지 않는다", () => {
+  // 기준은 체크한 과목 학점(39)보다 높게 둔다.
+  for (const [trackId, required] of [["minor", 45], ["double-special", 50]]) {
     const state = checkSpecialCurriculum(checkSubjectEducation(stateExceptAreas(trackId)));
-    state.secondMajorCredits.total = required - 9;
+    state.secondMajorRequiredTotal = required;
+    state.secondMajorCredits.total = required;
     assert.equal(secondMajorRequirement(state).detail.earnedTotal, required, trackId);
     assert.equal(secondMajorRequirement(state).completed, true, `${trackId} 기준 학점`);
 
-    state.secondMajorCredits.total = required - 10;
+    state.secondMajorCredits.total = required - 1;
     assert.equal(secondMajorRequirement(state).completed, false, `${trackId} 1학점 부족`);
   }
 });
@@ -148,7 +150,7 @@ test("교육과정영역: 2과목만 체크하면 6학점이고, 학점이 충�
   }
 });
 
-test("교육과정영역: 직업교육 복수전공과 제1전공심화에는 해당 없고 제2전공 학점에 더하지 않는다", () => {
+test("교육과정영역: 직업교육 복수전공과 제1전공심화에는 해당 없고 제2전공 학점에 반영하지 않는다", () => {
   for (const trackId of ["double-vocational", "first-major"]) {
     const state = checkSpecialCurriculum(createInitialState(2026, trackId));
     assert.deepEqual(evaluateSpecialCurriculum(state), { items: [], missing: [], credits: 0, completed: true }, trackId);
@@ -160,16 +162,22 @@ test("교육과정영역: 직업교육 복수전공과 제1전공심화에는 �
   assert.equal(secondMajorRequirement(state).completed, false);
 });
 
-test("부전공(학과 미선택): 교육과정영역 9학점을 더해 38학점을 판정하고, 교과교육 학점 입력은 없다", () => {
+test("부전공(학과 미선택): 입력값과 체크 과목 최소값 중 큰 값으로 판정하고, 교과교육 학점 입력은 없다", () => {
   const state = checkSpecialCurriculum(checkSubjectEducation(createInitialState(2026, "minor")));
   assert.equal("subjectEducation" in state.secondMajorCredits, false);
 
-  state.secondMajorCredits = { basic: 21, total: 29 };
+  state.secondMajorCredits = { basic: 21, total: 38 };
   assert.equal(secondMajorRequirement(state).completed, true);
   assert.equal(secondMajorRequirement(state).detail.entered.total, 38);
-  assert.equal(state.secondMajorCredits.total, 29); // 판정이 입력값을 바꾸지 않는다
 
-  state.secondMajorCredits = { basic: 20, total: 29 };
+  state.secondMajorCredits = { basic: 21, total: 37 };
+  assert.equal(secondMajorRequirement(state).completed, false);
+
+  state.secondMajorCredits = { basic: 21, total: 0 };
+  assert.equal(secondMajorRequirement(state).detail.entered.total, 18); // 교과교육 9 + 교육과정 9
+  assert.equal(state.secondMajorCredits.total, 0); // 판정이 입력값을 바꾸지 않는다
+
+  state.secondMajorCredits = { basic: 20, total: 38 };
   assert.equal(secondMajorRequirement(state).completed, false);
 });
 
@@ -188,7 +196,7 @@ test("남은 일: 체크하지 않은 과목 이름이 영역별로 나오고, �
 
   checkSpecialCurriculum(checkSubjectEducation(state));
   assert.deepEqual(describeShortfalls(secondMajorRequirement(state)), []);
-  assert.equal(summarizeRequirement(secondMajorRequirement(state)), "제2전공 47 / 38학점");
+  assert.equal(summarizeRequirement(secondMajorRequirement(state)), "제2전공 38 / 38학점");
 });
 
 test("남은 일(직업교육 복수전공): 학과 확인 전·후 모두 교과교육 과목만 안내한다", () => {
@@ -205,16 +213,16 @@ test("남은 일(직업교육 복수전공): 학과 확인 전·후 모두 교�
   assert.equal(summarizeRequirement(secondMajorRequirement(state)), "학과 확인 완료");
 });
 
-test("남은 일(학과 선택): 총 학점은 교육과정 학점을 더한 값으로 계산하고, 학과 확인 후에도 과목 체크 안내가 남는다", () => {
+test("남은 일(학과 선택): 총 학점은 교육과정 학점을 더하지 않고 계산하고, 학과 확인 후에도 과목 체크 안내가 남는다", () => {
   const state = checkSubjectEducation(stateExceptAreas("double-special"));
   checkSpecialCurriculum(state, CURRICULUM_CODES.slice(0, 1));
-  state.secondMajorCredits.total = 40; // 40 + 3 = 43
+  state.secondMajorCredits.total = 40; // 최소값(21 + 9 + 3 = 33)보다 커서 40 그대로
 
   assert.deepEqual(describeShortfalls(secondMajorRequirement(state)), [
-    "제2전공 총 이수학점 7학점",
+    "제2전공 총 이수학점 10학점",
     `특수교육 교육과정영역: ${CURRICULUM_NAMES.slice(1).join(", ")}`,
   ]);
-  assert.equal(summarizeRequirement(secondMajorRequirement(state)), "사회학과 기본이수 21 / 21학점 · 43 / 50학점");
+  assert.equal(summarizeRequirement(secondMajorRequirement(state)), "사회학과 기본이수 21 / 21학점 · 40 / 50학점");
 
   state.secondMajorConfirmed = true;
   assert.equal(summarizeRequirement(secondMajorRequirement(state)), "제2전공 필수 과목 체크 필요");
@@ -228,7 +236,7 @@ test("남은 일(학과 선택): 총 학점은 교육과정 학점을 더한 값
 
 // ---------- 체크 내역 (overview) ----------
 
-test("체크 내역: 체크한 과목만 제2전공 영역에 나오고, 총 학점에 교육과정 학점이 더해진다", () => {
+test("체크 내역: 체크한 과목만 제2전공 영역에 나오고, 총 학점에는 체크 학점을 더하지 않는다", () => {
   for (const departmentId of ["일반사회", null]) {
     const state = createInitialState(2026, "minor", departmentId);
     state.secondMajorCredits.total = 30;
@@ -238,10 +246,15 @@ test("체크 내역: 체크한 과목만 제2전공 영역에 나오고, 총 학
     const section = secondMajorSection(state);
     const essay = departmentId ? SOCIAL_NAMES[2] : GENERIC_NAMES[2];
     assert.deepEqual(
-      section.items.filter((item) => item.detail === "교과교육" || item.detail.startsWith("특수교육 교육과정")).map((item) => item.name),
+      section.items.filter((item) => item.detail.startsWith("교과교육") || item.detail.startsWith("특수교육 교육과정")).map((item) => item.name),
       [essay, ...CURRICULUM_NAMES.slice(0, 2)],
     );
-    assert.ok(section.summary.endsWith(departmentId ? "총 36학점" : "전체 36학점"), section.summary);
+    assert.ok(section.summary.endsWith(departmentId ? "총 30학점" : "전체 30학점"), section.summary);
+
+    // 입력값이 체크한 과목(교과교육 3 + 교육과정 6)보다 작으면 최소값을 보여준다.
+    state.secondMajorCredits.total = 0;
+    const belowMinimum = secondMajorSection(state);
+    assert.ok(belowMinimum.summary.endsWith(departmentId ? "총 9학점" : "전체 9학점"), belowMinimum.summary);
   }
 });
 
@@ -251,9 +264,9 @@ test("체크 내역: 직업교육 복수전공은 교과교육만, 전문상담�
 
   const counselor = checkSpecialCurriculum(checkSubjectEducation(createInitialState(2026, "double-special", "전문상담교사(2급)")));
   const section = secondMajorSection(counselor);
-  assert.equal(section.items.some((item) => item.detail === "교과교육"), false);
+  assert.equal(section.items.some((item) => item.detail.startsWith("교과교육")), false);
   assert.equal(section.items.filter((item) => item.detail.startsWith("특수교육 교육과정")).length, 3);
-  assert.equal(section.summary, "기본이수 0학점 · 총 59학점");
+  assert.equal(section.summary, "기본이수 0학점 · 총 50학점");
 });
 
 // ---------- 저장 복원 ----------

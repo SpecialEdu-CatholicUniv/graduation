@@ -37,6 +37,7 @@ function fadeOutCopy(backdrop) {
 // 창은 위에서 아래로 세 부분이다. 가운데(children)만 스크롤되고, 위·아래는 항상 보인다.
 //   ① 머리글(title + 닫기 X)  ② toolbar(선택: 안내 글·검색칸)  ③ children(스크롤)  ④ footer(선택: 하단 고정 버튼)
 // - title: 창 제목
+// - showHeader: false면 머리글(제목 + 닫기 X)을 숨긴다. 이때도 title은 스크린리더가 읽는 창 이름으로 쓴다.
 // - onClose: 닫기 (X 버튼, 바깥 영역 클릭, Esc 키)
 // - toolbar: 목록 위에 고정해서 보여줄 내용 (선택)
 // - footer: 맨 아래에 고정해서 보여줄 내용, 예: 추가/닫기 버튼 (선택)
@@ -44,7 +45,7 @@ function fadeOutCopy(backdrop) {
 // 열려 있는 동안에는 뒤쪽 화면이 스크롤되지 않게 막는다. (이때 스크롤바가 사라져도 화면이 움직이지 않게 여백으로 채운다)
 // 열 때와 닫을 때 fade 효과가 있다. (여는 효과는 index.css, 닫는 효과는 위의 fadeOutCopy)
 // 열려 있는 동안 포커스는 창 안에만 머물고, 닫으면 창을 열었던 버튼으로 돌아간다. (키보드·스크린리더 사용자용)
-export default function Modal({ title, onClose, toolbar = null, footer = null, className = "", children }) {
+export default function Modal({ title, onClose, toolbar = null, footer = null, className = "", showHeader = true, children }) {
   const dialogRef = useRef(null);
   const backdropRef = useRef(null);
   // 창을 연 요소. 검색칸의 autoFocus가 포커스를 가져가기 전에 알아야 하므로 첫 렌더링 때 기억한다.
@@ -111,12 +112,14 @@ export default function Modal({ title, onClose, toolbar = null, footer = null, c
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()} // 창 안쪽 클릭은 닫히지 않게 한다
       >
-        <div className="modal-header">
-          <h2>{title}</h2>
-          <button type="button" className="pill icon-only" onClick={onClose} aria-label="닫기">
-            <Icon name="close" size={18} />
-          </button>
-        </div>
+        {showHeader && (
+          <div className="modal-header">
+            <h2>{title}</h2>
+            <button type="button" className="pill icon-only" onClick={onClose} aria-label="닫기">
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+        )}
 
         {toolbar && <div className="modal-toolbar">{toolbar}</div>}
         <div className="modal-body">{children}</div>

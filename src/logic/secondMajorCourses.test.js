@@ -18,6 +18,9 @@ import {
   getSelectableOptions,
   evaluateBasicItem,
   evaluateSecondMajorBasic,
+  evaluateSecondMajorTotal,
+  setSecondMajorCourseChecked,
+  syncSharedCourses,
   listCheckedCourseNames,
 } from "./secondMajorCourses.js";
 import { parseStudentStateText, serializeStudentState } from "../storage/studentStorage.js";
@@ -244,11 +247,19 @@ test("부전공: 기본이수 완료 + 교과교육·교육과정 과목 + 총 3
   state.secondMajorRequiredTotal = 38; // 학생이 학과 기준을 직접 입력한다
   state.secondMajorRequirementsMet = true; // 졸업요건(졸업시험 등) 충족은 필수 체크
 
-  state.secondMajorCredits = { basic: 0, total: 29 }; // 29 + 교육과정영역 9 = 38
+  // 체크한 과목(기본이수 21 + 교과교육 9 + 교육과정 9 = 39)이 최소값이라, 입력이 0이어도 38은 넘는다.
+  state.secondMajorCredits = { basic: 0, total: 0 };
+  assert.equal(subjectArea(state).detail.earnedTotal, 39);
   assert.equal(subjectArea(state).completed, true);
 
-  state.secondMajorCredits = { basic: 0, total: 28 };
+  // 기준이 최소값보다 높으면 입력값으로 판정한다. (체크 학점을 더하지 않는다)
+  state.secondMajorRequiredTotal = 45;
+  state.secondMajorCredits = { basic: 0, total: 45 };
+  assert.equal(subjectArea(state).completed, true);
+
+  state.secondMajorCredits = { basic: 0, total: 44 };
   assert.equal(subjectArea(state).completed, false);
+  state.secondMajorRequiredTotal = 38;
 
   state.secondMajorCredits = { basic: 0, total: 38 };
   state.secondMajorSubjectEducation.essay = false;
@@ -270,7 +281,6 @@ test("복수전공: 기준 학점이 비어 있으면 미이수, 입력 후 학�
 
   for (const [trackId, requirementId] of cases) {
     const state = checkAreas(checkAll(createInitialState(2026, trackId, "일반사회")));
-    const areaCredits = trackId === "double-special" ? 9 : 0; // 교육과정영역 학점은 총 학점에 더해진다
     state.secondMajorRequirementsMet = true; // 졸업요건(졸업시험 등) 충족은 필수 체크
     const requirement = (s) => findRequirement(evaluateGraduation(s), requirementId);
     assert.equal(state.secondMajorRequiredTotal, 50, trackId); // 복수전공 기준 학점의 기본값
@@ -280,12 +290,12 @@ test("복수전공: 기준 학점이 비어 있으면 미이수, 입력 후 학�
     state.secondMajorCredits = { basic: 0, total: 60 };
     assert.equal(requirement(state).completed, false, `${trackId} 기준 미입력`);
 
-    state.secondMajorRequiredTotal = 36;
-    state.secondMajorCredits.total = 35 - areaCredits;
-    assert.equal(requirement(state).completed, false, `${trackId} 35학점`);
+    state.secondMajorRequiredTotal = 45; // 체크한 과목 학점(최대 39)보다 높은 기준
+    state.secondMajorCredits.total = 44;
+    assert.equal(requirement(state).completed, false, `${trackId} 44학점`);
 
-    state.secondMajorCredits.total = 36 - areaCredits;
-    assert.equal(requirement(state).completed, true, `${trackId} 36학점`);
+    state.secondMajorCredits.total = 45;
+    assert.equal(requirement(state).completed, true, `${trackId} 45학점`);
 
     // 학점·과목 영역을 채워도 기본이수가 빠지면 미이수
     state.secondMajorChecked = {};
@@ -295,8 +305,10 @@ test("복수전공: 기준 학점이 비어 있으면 미이수, 입력 후 학�
 
 test("학과를 고르지 않으면 기존 방식(학점 입력/직접 확인) 그대로 판정", () => {
   const minor = checkAreas(createInitialState(2026, "minor"));
-  minor.secondMajorCredits = { basic: 21, total: 29 }; // 29 + 교육과정영역 9 = 38
+  minor.secondMajorCredits = { basic: 21, total: 38 };
   assert.equal(findRequirement(evaluateGraduation(minor), "subjectArea").completed, true);
+  minor.secondMajorCredits = { basic: 21, total: 37 };
+  assert.equal(findRequirement(evaluateGraduation(minor), "subjectArea").completed, false);
 
   const double = checkAreas(createInitialState(2026, "double-special"));
   assert.equal(findRequirement(evaluateGraduation(double), "subjectArea").completed, false);
@@ -462,4 +474,141 @@ test("졸업요건(졸업시험 등) 충족을 체크하지 않으면 학과 확
 
   state.secondMajorRequirementsMet = true;
   assert.equal(subjectArea(state).completed, true);
+});
+
+// ---------- 제2전공 총 이수학점 (입력값과 체크한 과목 최소값 중 큰 값) ----------
+
+test("총 이수학점: 체크한 과목이 없으면 최소값은 0이고 입력값을 그대로 쓴다", () => {
+  const state = createInitialState(2026, "minor", "일반사회");
+  assert.deepEqual(evaluateSecondMajorTotal(state), { minimum: 0, total: 38 });
+
+  state.secondMajorCredits.total = 0;
+  assert.deepEqual(evaluateSecondMajorTotal(state), { minimum: 0, total: 0 });
+});
+
+test("총 이수학점: 최소값은 기본이수 + 교과교육 + 교육과정이고, 입력값이 그보다 작을 때만 최소값을 쓴다", () => {
+  const state = checkAreas(checkAll(createInitialState(2026, "minor", "일반사회"))); // 21 + 9 + 9 = 39
+
+  for (const [input, total] of [[0, 39], [38, 39], [39, 39], [40, 40]]) {
+    state.secondMajorCredits.total = input;
+    assert.deepEqual(evaluateSecondMajorTotal(state), { minimum: 39, total }, `입력 ${input}`);
+    assert.equal(state.secondMajorCredits.total, input, "입력값은 바꾸지 않는다");
+  }
+});
+
+test("총 이수학점: 과목 체크를 풀면 최소값이 내려가고 저장해 둔 입력값으로 돌아온다", () => {
+  const state = checkAreas(createInitialState(2026, "minor", "일반사회"));
+  state.secondMajorCredits.total = 15;
+  assert.deepEqual(evaluateSecondMajorTotal(state), { minimum: 18, total: 18 });
+
+  state.secondMajorSubjectEducation.essay = false;
+  assert.deepEqual(evaluateSecondMajorTotal(state), { minimum: 15, total: 15 });
+  state.secondMajorSubjectEducation.materials = false;
+  assert.deepEqual(evaluateSecondMajorTotal(state), { minimum: 12, total: 15 });
+});
+
+test("총 이수학점: 기본이수와 이름이 같은 교과교육론은 한 번만 세고, 한쪽만 체크해도 3학점이다", () => {
+  const cases = [
+    ["국어", 2026], ["철학", 2026], ["역사", 2026], ["영어", 2026],
+    ["화학", 2026], ["생물", 2026], ["수학", 2022], ["음악", 2022],
+  ];
+
+  for (const [departmentId, year] of cases) {
+    const state = createInitialState(year, "minor", departmentId);
+    state.secondMajorCredits.total = 0;
+    const item = getBasicItems(departmentId, year).find((candidate) =>
+      candidate.options.some((option) => option.name === `${departmentId}교과교육론`),
+    );
+    assert.ok(item, `${departmentId} 기본이수에 교과교육론`);
+    const basicKey = makeCourseKey(item, item.options[0]);
+
+    state.secondMajorChecked = { [basicKey]: true };
+    assert.equal(evaluateSecondMajorTotal(state).minimum, 3, `${departmentId} 기본이수만`);
+
+    state.secondMajorSubjectEducation = { theory: true };
+    assert.equal(evaluateSecondMajorTotal(state).minimum, 3, `${departmentId} 둘 다`);
+
+    state.secondMajorChecked = {};
+    assert.equal(evaluateSecondMajorTotal(state).minimum, 3, `${departmentId} 교과교육만`);
+
+    // 이름이 다른 교과교육 2과목은 따로 더한다.
+    state.secondMajorChecked = { [basicKey]: true };
+    checkSubjectEducation(state);
+    assert.equal(evaluateSecondMajorTotal(state).minimum, 9, `${departmentId} 교과교육 3과목`);
+  }
+});
+
+test("총 이수학점: 택1 항목에서 두 과목을 체크하면 최소값은 6학점, 기본이수 학점은 3학점이다", () => {
+  const state = createInitialState(2026, "minor", "일반사회");
+  state.secondMajorCredits.total = 0;
+  const choice = getBasicItems("일반사회", 2026).find((item) => item.options.length === 2);
+  state.secondMajorChecked = Object.fromEntries(choice.options.map((option) => [makeCourseKey(choice, option), true]));
+
+  assert.deepEqual(evaluateSecondMajorTotal(state), { minimum: 6, total: 6 });
+  assert.equal(evaluateSecondMajorBasic(state).earnedCredits, 3);
+});
+
+test("총 이수학점: 이수 유형·학과에 해당하지 않는 영역은 최소값에 넣지 않는다", () => {
+  const minimumOf = (trackId, departmentId) => {
+    const state = checkSpecialCurriculum(checkSubjectEducation(createInitialState(2026, trackId, departmentId)));
+    return evaluateSecondMajorTotal(state).minimum;
+  };
+
+  assert.equal(minimumOf("minor", null), 18); // 학과 미선택: 교과교육 9 + 교육과정 9
+  assert.equal(minimumOf("double-vocational", null), 9); // 교육과정영역 없음
+  assert.equal(minimumOf("minor", "전문상담교사(2급)"), 9); // 교과교육영역 면제
+  assert.equal(minimumOf("first-major", null), 0); // 제2전공 없음
+});
+
+test("총 이수학점: 학과 선택 시 기준이 최소값과 같으면 입력 0이어도 총 학점 충족, 1 높으면 부족", () => {
+  const state = checkAreas(checkAll(createInitialState(2026, "double-special", "일반사회")));
+  state.secondMajorCredits.total = 0;
+  const detail = () => findRequirement(evaluateGraduation(state), "subjectArea").detail;
+
+  state.secondMajorRequiredTotal = 39;
+  assert.equal(detail().totalCompleted, true);
+  state.secondMajorRequiredTotal = 40;
+  assert.equal(detail().totalCompleted, false);
+});
+
+// ---------- 기본이수과목 ↔ 교과교육영역 같은 과목 동기화 ----------
+
+// 역사: 기본이수의 "역사교과교육론"과 교과교육영역의 교과교육론이 같은 과목이다.
+function historyKeys() {
+  const state = createInitialState(2024, "minor", "역사");
+  const item = getBasicItems("역사", 2024).find((candidate) => candidate.options.some((option) => option.name === "역사교과교육론"));
+  const basicKey = makeCourseKey(item, item.options.find((option) => option.name === "역사교과교육론"));
+  return { state, basicKey };
+}
+
+test("동기화: 교과교육영역에서 체크·해제하면 기본이수과목도 함께 바뀐다", () => {
+  const { state, basicKey } = historyKeys();
+  const checked = { ...state, ...setSecondMajorCourseChecked(state, { subjectKey: "theory" }, true) };
+  assert.equal(checked.secondMajorChecked[basicKey], true);
+  assert.equal(checked.secondMajorSubjectEducation.theory, true);
+
+  const unchecked = setSecondMajorCourseChecked(checked, { subjectKey: "theory" }, false);
+  assert.equal(unchecked.secondMajorChecked[basicKey], false);
+  assert.equal(unchecked.secondMajorSubjectEducation.theory, false);
+});
+
+test("동기화: 기본이수과목에서 체크·해제하면 교과교육영역도 함께 바뀐다", () => {
+  const { state, basicKey } = historyKeys();
+  const checked = { ...state, ...setSecondMajorCourseChecked(state, { basicKey }, true) };
+  assert.equal(checked.secondMajorSubjectEducation.theory, true);
+  assert.equal(setSecondMajorCourseChecked(checked, { basicKey }, false).secondMajorSubjectEducation.theory, false);
+});
+
+test("동기화: 한쪽에만 있는 과목은 그쪽만 바뀐다", () => {
+  const { state } = historyKeys();
+  const patch = setSecondMajorCourseChecked(state, { subjectKey: "essay" }, true);
+  assert.deepEqual(patch.secondMajorChecked, {});
+  assert.deepEqual(patch.secondMajorSubjectEducation, { essay: true });
+});
+
+test("동기화: 한쪽만 체크된 옛 저장본은 양쪽 모두 체크로 맞춘다", () => {
+  const { state, basicKey } = historyKeys();
+  assert.equal(syncSharedCourses({ ...state, secondMajorChecked: { [basicKey]: true } }).secondMajorSubjectEducation.theory, true);
+  assert.equal(syncSharedCourses({ ...state, secondMajorSubjectEducation: { theory: true } }).secondMajorChecked[basicKey], true);
+  assert.deepEqual(syncSharedCourses(state), state);
 });

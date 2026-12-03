@@ -7,6 +7,8 @@ import {
   makeCourseKey,
   evaluateBasicItem,
   evaluateSecondMajorBasic,
+  evaluateSecondMajorTotal,
+  setSecondMajorCourseChecked,
   resolveDataYear,
   BASIC_COURSE_CREDITS,
 } from "../logic/secondMajorCourses.js";
@@ -16,23 +18,26 @@ import Modal from "./Modal.jsx";
 import Icon from "./Icon.jsx";
 import CreditStepper from "./CreditStepper.jsx";
 import SecondMajorCourseAreas from "./SecondMajorCourseAreas.jsx";
-import { evaluateSpecialCurriculum } from "../logic/subjectEducation.js";
+
+// 이수한 학점을 체크한 과목의 학점보다 작게 입력했을 때의 안내
+const belowMinimumMessage = (minimum) => `체크한 과목 학점의 합이 ${minimum}학점 이상입니다.`;
 
 // 제2전공 학과를 고른 경우의 화면: 엑셀 기준 기본이수과목 체크리스트 + 총 이수학점 입력.
 //  - 과목이 하나뿐인 항목은 체크박스 한 줄, "중 택N" 항목은 N개를 고르도록 묶어서 보여준다.
 //  - 폐지된 과목은 체크할 수 없게 막고, 전부 폐지된 항목은 이수 요건에서 뺀다.
 //  - 총 이수학점은 학과마다 달라서 "기준 학점"과 "이수한 학점"을 학생이 직접 입력한다.
+//    이수한 학점은 체크한 과목의 학점보다 작게 입력할 수 없다.
 function DepartmentChecklist({ state, onChange, track }) {
   const department = findSecondMajorDepartment(state.secondMajorDepartment);
   const items = getBasicItems(state.secondMajorDepartment, state.admissionYear);
   const basic = evaluateSecondMajorBasic(state);
-  const curriculum = evaluateSpecialCurriculum(state);
+  const total = evaluateSecondMajorTotal(state);
   const checked = state.secondMajorChecked ?? {};
   const [isHelpOpen, setIsHelpOpen] = useState(false); // ? 안내 창
 
   // 과목 하나의 체크를 바꾼다.
   function toggleCourse(item, option, isChecked) {
-    onChange({ secondMajorChecked: { ...checked, [makeCourseKey(item, option)]: isChecked } });
+    onChange(setSecondMajorCourseChecked(state, { basicKey: makeCourseKey(item, option) }, isChecked));
   }
 
   // 항목 하나를 그린다.
@@ -159,16 +164,11 @@ function DepartmentChecklist({ state, onChange, track }) {
 
         <CreditStepper
           label="내가 이수한 제2전공 학점"
-          value={state.secondMajorCredits.total}
+          value={total.total}
+          min={total.minimum}
+          belowMinMessage={belowMinimumMessage(total.minimum)}
           onChange={(value) => onChange({ secondMajorCredits: { ...state.secondMajorCredits, total: value } })}
         />
-
-        {/* 특수교육 교육과정영역에서 체크한 학점은 위에 입력한 학점에 자동으로 더한다 */}
-        {curriculum.items.length > 0 && (
-          <p className="help">
-            교육과정영역 {curriculum.credits}학점을 더해 총 {state.secondMajorCredits.total + curriculum.credits}학점 (위에는 빼고 입력)
-          </p>
-        )}
 
         {state.secondMajorRequiredTotal === 0 && !state.secondMajorConfirmed && (
           <div className="notice warn">총 이수학점 기준을 입력해야 이수로 판정돼요.</div>
@@ -220,11 +220,12 @@ export default function SecondMajorPanel({ state, onChange }) {
     );
   }
 
-  // 부전공: 입력 항목과 필요 학점
-  const fields = [
-    { key: "basic", label: "기본이수과목 학점", required: secondMajor.basicCredits },
-    { key: "total", label: "제2전공 전체 학점", required: secondMajor.credits },
-  ];
+  // 부전공: 기본이수과목 학점과 전체 학점을 입력한다. 전체 학점은 체크한 과목의 학점보다 작게 입력할 수 없다.
+  const total = evaluateSecondMajorTotal(state);
+
+  function changeCredits(key, value) {
+    onChange({ secondMajorCredits: { ...state.secondMajorCredits, [key]: value } });
+  }
 
   return (
     <>
@@ -232,24 +233,20 @@ export default function SecondMajorPanel({ state, onChange }) {
         <h2>제2전공(부전공) 이수 학점</h2>
         <p className="help">제2전공 학과에서 이수한 학점을 입력하세요.</p>
 
-        {fields.map((field) => (
-          <label key={field.key} className="field">
-            <span>
-              {field.label} <span className="meta">({field.required}학점 이상)</span>
-            </span>
-            <input
-              className="input"
-              type="number"
-              min="0"
-              inputMode="numeric"
-              value={state.secondMajorCredits[field.key]}
-              onChange={(e) =>
-                onChange({ secondMajorCredits: { ...state.secondMajorCredits, [field.key]: Math.max(0, Number(e.target.value) || 0) } })
-              }
-            />
-          </label>
-        ))}
-        <p className="help">전체 학점에는 아래 교육과정영역을 빼고 입력하세요. 체크하면 자동으로 더해요.</p>
+        <CreditStepper
+          label="기본이수과목 학점"
+          hint={`(${secondMajor.basicCredits}학점 이상)`}
+          value={state.secondMajorCredits.basic}
+          onChange={(value) => changeCredits("basic", value)}
+        />
+        <CreditStepper
+          label="제2전공 전체 학점"
+          hint={`(${secondMajor.credits}학점 이상)`}
+          value={total.total}
+          min={total.minimum}
+          belowMinMessage={belowMinimumMessage(total.minimum)}
+          onChange={(value) => changeCredits("total", value)}
+        />
       </section>
       <SecondMajorCourseAreas state={state} onChange={onChange} />
     </>

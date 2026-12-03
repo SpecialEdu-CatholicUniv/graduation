@@ -17,6 +17,7 @@
 // ============================================================
 
 import { secondMajorCourseData } from "../rules/secondMajorCourses.js";
+import { evaluateSubjectEducation, evaluateSpecialCurriculum } from "./subjectEducation.js";
 
 // 엑셀에 들어 있는 가장 오래된 / 가장 최근 연도
 const oldestYear = Math.min(...secondMajorCourseData.years);
@@ -162,6 +163,72 @@ export function evaluateSecondMajorBasic(state) {
     missingRequired,
     completed: requiredCount > 0 && earnedCredits >= requiredCredits && missingRequired.length === 0,
   };
+}
+
+// 제2전공 총 이수학점. 학생이 입력한 학점은 체크한 과목의 학점보다 작을 수 없다.
+// - minimum: 체크한 기본이수과목 + 교과교육영역 + 특수교육 교육과정영역 학점
+//            기본이수과목은 체크한 과목을 모두 센다. ("4과목 중 1과목 선택"에서 2과목을 체크하면 6학점.
+//            "기본이수 학점"에는 1과목만 인정되는 것과 다르다)
+//            교과교육론처럼 기본이수과목과 이름이 같은 과목은 한 번만 센다.
+// - total: 입력한 학점과 minimum 중 큰 값. 판정·화면에는 이 값을 쓴다.
+export function evaluateSecondMajorTotal(state) {
+  const basicCourseNames = listCheckedCourseNames(state);
+  const subjectEducation = evaluateSubjectEducation(state);
+  const curriculum = evaluateSpecialCurriculum(state);
+
+  const basicCredits = basicCourseNames.length * BASIC_COURSE_CREDITS;
+  const basicNames = new Set(basicCourseNames.map(withoutSpaces));
+  const countedTwice = subjectEducation.items.filter((item) => item.checked && basicNames.has(withoutSpaces(item.name)));
+
+  const minimum =
+    basicCredits + subjectEducation.credits + curriculum.credits - countedTwice.reduce((sum, item) => sum + item.credits, 0);
+
+  return { minimum, total: Math.max(state.secondMajorCredits.total, minimum) };
+}
+
+// ----- 기본이수과목과 교과교육영역에 같이 있는 과목 (예: 역사교과교육론) -----
+// 같은 과목이므로 어느 쪽에서 체크하거나 풀어도 양쪽이 함께 바뀐다.
+
+// 양쪽에 있는 과목의 저장 키 짝. basicKey는 secondMajorChecked, subjectKey는 secondMajorSubjectEducation의 키이다.
+function findSharedCourses(state) {
+  const subjectItems = evaluateSubjectEducation(state).items;
+
+  return getBasicItems(state.secondMajorDepartment, state.admissionYear).flatMap((item) =>
+    getSelectableOptions(item).flatMap((option) => {
+      const subject = subjectItems.find((candidate) => withoutSpaces(candidate.name) === withoutSpaces(option.name));
+      return subject ? [{ basicKey: makeCourseKey(item, option), subjectKey: subject.key }] : [];
+    }),
+  );
+}
+
+// 제2전공 과목 하나의 체크를 바꾼 결과. 양쪽에 있는 과목이면 함께 바꾼다.
+// - target: 기본이수과목은 { basicKey }, 교과교육영역은 { subjectKey }
+// - 반환: 학생 입력 상태에서 바뀌는 부분 { secondMajorChecked, secondMajorSubjectEducation }
+export function setSecondMajorCourseChecked(state, target, isChecked) {
+  const shared = findSharedCourses(state).find(
+    (pair) => pair.basicKey === target.basicKey || pair.subjectKey === target.subjectKey,
+  );
+  const { basicKey, subjectKey } = shared ?? target;
+
+  const secondMajorChecked = { ...state.secondMajorChecked };
+  const secondMajorSubjectEducation = { ...state.secondMajorSubjectEducation };
+  if (basicKey) secondMajorChecked[basicKey] = isChecked;
+  if (subjectKey) secondMajorSubjectEducation[subjectKey] = isChecked;
+
+  return { secondMajorChecked, secondMajorSubjectEducation };
+}
+
+// 저장해 둔 입력을 불러올 때: 양쪽에 있는 과목이 한쪽만 체크돼 있으면 양쪽 모두 체크한다.
+export function syncSharedCourses(state) {
+  return findSharedCourses(state).reduce((synced, { basicKey, subjectKey }) => {
+    const isChecked = synced.secondMajorChecked?.[basicKey] === true || synced.secondMajorSubjectEducation?.[subjectKey] === true;
+    return isChecked ? { ...synced, ...setSecondMajorCourseChecked(synced, { basicKey }, true) } : synced;
+  }, state);
+}
+
+// 과목명 비교용: 띄어쓰기를 없앤다.
+function withoutSpaces(name) {
+  return name.replace(/\s/g, "");
 }
 
 // 체크한 과목 이름 목록 (현황 화면·요약에 보여줄 때 사용)

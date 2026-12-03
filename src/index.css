@@ -465,6 +465,10 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .overview-list li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--color-border); font-size: 0.93rem; }
 .overview-list li span:first-child { overflow-wrap: anywhere; }
 .overview-list .meta { text-align: right; }
+/* 영역(기본이수·교과교육·교직이론 등) 사이의 구분선 */
+.overview-group h4 { margin: 10px 0 2px; font-size: 0.9rem; }
+.overview-group + .overview-group { margin-top: 12px; border-top: 1px solid var(--color-text); }
+.overview-group .overview-list li:last-child { border-bottom: none; }
 
 /* ---------- 백업(저장/불러오기) ---------- */
 .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -553,6 +557,8 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .modal.modal-pink { border: 2px solid #f472b6; }
 .modal-help-text { margin: 0 0 10px; font-size: 0.95rem; line-height: 1.55; }
 .modal-help-text:last-child { margin-bottom: 0; }
+/* 머리글 없이 한 문장만 보여주는 안내 창 */
+.modal-message { margin: 0; padding: 28px 0 16px; text-align: center; font-weight: 600; line-height: 1.55; }
 
 /* ---------- 현황 화면: 창을 여는 버튼 줄, 인쇄 전용 내용 ---------- */
 .action-row { display: flex; flex-wrap: wrap; gap: 10px; }

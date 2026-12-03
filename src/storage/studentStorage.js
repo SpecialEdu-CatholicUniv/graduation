@@ -7,6 +7,7 @@
 // ============================================================
 
 import { createInitialState } from "../logic/studentState.js";
+import { syncSharedCourses } from "../logic/secondMajorCourses.js";
 import { FIRST_ADMISSION_YEAR } from "../rules/liberalArts.js";
 import { tracks } from "../rules/requirements.js";
 
@@ -24,7 +25,8 @@ function restoreState(saved) {
   if (!isValidYear || !isValidTrack) return null;
 
   // 나중에 입력 항목이 추가되어도 빈 값으로 채워지도록, 기본 상태 위에 저장된 값을 덮어쓴다.
-  return { ...createInitialState(admissionYear, trackId), ...saved.state };
+  // 기본이수과목과 교과교육영역에 같이 있는 과목은 양쪽 체크를 맞춘다.
+  return syncSharedCourses({ ...createInitialState(admissionYear, trackId), ...saved.state });
 }
 
 // 저장된 학생 입력을 불러온다.

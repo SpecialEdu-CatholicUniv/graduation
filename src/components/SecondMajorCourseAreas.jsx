@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { evaluateSubjectEducation, evaluateSpecialCurriculum } from "../logic/subjectEducation.js";
+import { setSecondMajorCourseChecked } from "../logic/secondMajorCourses.js";
 import Modal from "./Modal.jsx";
 import Icon from "./Icon.jsx";
 
@@ -34,12 +35,12 @@ export default function SecondMajorCourseAreas({ state, onChange }) {
               <input
                 type="checkbox"
                 checked={item.checked}
-                onChange={(event) =>
-                  onChange({ secondMajorSubjectEducation: { ...state.secondMajorSubjectEducation, [item.key]: event.target.checked } })
-                }
+                // 기본이수과목에도 있는 과목은 그쪽 체크도 함께 바뀐다
+                onChange={(event) => onChange(setSecondMajorCourseChecked(state, { subjectKey: item.key }, event.target.checked))}
               />
               <span className="course-name">{item.name}</span>
               <span className="badge">필수</span>
+              <span className="meta">{item.credits}학점</span>
             </label>
           ))}
         </section>
