@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 
 import { createInitialState } from "./studentState.js";
 import { evaluateGraduation } from "./evaluateGraduation.js";
+import { getCoreCourseNames, isEnglishCourse } from "../rules/coreCourses.js";
 
 // ----- 테스트용 과목 코드 묶음 -----
 // 직업교육 표시과목 39학점: 기본이수 7 + 교과교육 3 + 교육과정 3 (13과목)
@@ -318,18 +319,31 @@ test("외국어 강의 2024학번: 5학점 이상, 중핵 글로벌·외국어 �
   assert.equal(findRequirement(evaluateGraduation(state), "foreignLanguage").completed, true);
 });
 
-test("외국어 강의 2025학번 6학점, 2026학번은 중핵 글로벌 학점을 포함하지 않는다", () => {
-  const state2025 = createInitialState(2025);
-  state2025.coreLiberalCourses = [{ area: "글로벌·외국어", credits: 3 }];
-  state2025.foreignLanguageCredits = 3;
-  assert.equal(findRequirement(evaluateGraduation(state2025), "foreignLanguage").completed, true, "3 + 3 = 6학점");
+test("외국어 강의 2025·2026학번: 6학점 이상, 중핵 글로벌·외국어 학점이 포함된다", () => {
+  for (const year of [2025, 2026]) {
+    const state = createInitialState(year);
+    state.coreLiberalCourses = [{ area: "글로벌·외국어", credits: 3 }];
+    state.foreignLanguageCredits = 3;
+    assert.equal(findRequirement(evaluateGraduation(state), "foreignLanguage").completed, true, `${year}학번: 3 + 3 = 6학점`);
+  }
+});
 
-  const state2026 = createInitialState(2026);
-  state2026.coreLiberalCourses = [{ area: "글로벌·외국어", credits: 3 }];
-  state2026.foreignLanguageCredits = 3;
-  const result2026 = findRequirement(evaluateGraduation(state2026), "foreignLanguage");
-  assert.equal(result2026.detail.earnedCredits, 3, "중핵 글로벌 3학점은 세지 않는다");
-  assert.equal(result2026.completed, false);
+test("외국어 강의: 학번별 과목 선택 목록의 글로벌·외국어 과목과 \"(영어)\" 과목은 모두 학점에 더해진다", () => {
+  // 2030: 기준이 없는 새 학번은 가장 최근 기준을 쓴다
+  for (const year of [2024, 2025, 2026, 2030]) {
+    const areas = findRequirement(evaluateGraduation(createInitialState(year)), "coreLiberal").detail.areas;
+
+    for (const { name: area } of areas) {
+      const foreignCourses = getCoreCourseNames(year, area).filter((name) => area === "글로벌·외국어" || isEnglishCourse(name));
+
+      for (const name of foreignCourses) {
+        const state = createInitialState(year);
+        state.coreLiberalCourses = [{ area, name, credits: 3 }];
+        const foreign = findRequirement(evaluateGraduation(state), "foreignLanguage");
+        assert.equal(foreign.detail.earnedCredits, 3, `${year}학번 ${area} ${name}`);
+      }
+    }
+  }
 });
 
 test("외국어 강의: 면제(편입생·외국인 등)로 체크하면 이수로 본다", () => {

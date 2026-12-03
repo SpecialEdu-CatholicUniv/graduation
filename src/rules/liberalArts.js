@@ -87,11 +87,10 @@ export const coreLiberalArts = {
 // 이수하지 않으면 수료·졸업이 불가능하다. 편입생·외국인 학생은 면제이고, 해외 이수 학점도 인정된다.
 //   requiredCredits  이수해야 하는 최소 학점
 //   countsCoreGlobal true면 중핵교양 글로벌·외국어 영역의 학점을 이 학점에 포함해서 센다
-// ⚠ 2026학번은 안내문에 "중핵 글로벌·영어 3학점 포함" 문구가 없어서 포함하지 않는 것으로 두었다. (학과 확인 필요)
 export const foreignLanguageRules = {
   2024: { requiredCredits: 5, countsCoreGlobal: true },
   2025: { requiredCredits: 6, countsCoreGlobal: true }, // 특수교육과는 6학점
-  2026: { requiredCredits: 6, countsCoreGlobal: false }, // 특수교육과는 6학점
+  2026: { requiredCredits: 6, countsCoreGlobal: true }, // 특수교육과는 6학점
 };
 
 // ---------- 입학년도 ----------

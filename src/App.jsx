@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadSessionState, saveSessionState } from "./storage/sessionState.js";
 import { useStudentState } from "./hooks/useStudentState.js";
 import { useTheme } from "./hooks/useTheme.js";
+import { useRequirementHistory } from "./hooks/useRequirementHistory.js";
 import { createInitialState } from "./logic/studentState.js";
 import { evaluateGraduation } from "./logic/evaluateGraduation.js";
 import TopBar from "./components/TopBar.jsx";
@@ -48,7 +49,7 @@ export default function App() {
   // 이 탭에서 안내 화면을 읽었는지, 어떤 요건 화면을 열어 뒀는지.
   // 새 탭(링크 접속)이면 저장된 값이 없어서 안내 화면부터 시작하고, 새로고침이면 값이 남아 있어 그 화면을 유지한다.
   const [hasReadIntro, setHasReadIntro] = useState(() => loadSessionState().introRead === true);
-  const [openRequirementId, setOpenRequirementId] = useState(() => loadSessionState().openRequirementId ?? null);
+  const { openRequirementId, openRequirement, closeRequirement } = useRequirementHistory(loadSessionState().openRequirementId ?? null);
 
   // "처음으로"로 돌아올 때 남겨 둔 입학연도. 시작 화면에서 그대로 선택된 채로 보여준다. (새로고침해도 이 탭에서는 유지)
   const [keptYear, setKeptYear] = useState(() => loadSessionState().keptAdmissionYear ?? null);
@@ -72,19 +73,19 @@ export default function App() {
   function goHome() {
     setIsAskingHome(false);
     if (state !== null) setKeptYear(state.admissionYear); // 입학연도는 지우지 않고 남겨 둔다
-    setOpenRequirementId(null);
+    if (openRequirementId !== null) closeRequirement();
     reset();
   }
 
   // 백업 파일에서 불러온 입력을 적용한다.
   function handleImport(importedState) {
-    setOpenRequirementId(null);
     setState(importedState);
   }
 
   // 시작 화면에서 "시작하기"를 눌렀을 때: 선택한 값으로 입력 상태를 만든다. (이후 졸업 요건 현황 화면이 보인다)
   // 제2전공 학과는 현황 화면의 제2전공 요건(표시과목 또는 제2전공)을 눌러 체크한다.
   function handleStart(year, trackId, secondMajorDepartment) {
+    if (openRequirementId !== null) closeRequirement(); // 시작 화면에서 앞으로가기를 눌렀던 경우를 대비
     setState(createInitialState(year, trackId, secondMajorDepartment));
   }
 
@@ -112,15 +113,15 @@ export default function App() {
 
     // 요건 체크 화면
     const Page = requirementPages[openRequirementId];
-    const openRequirement = result.requirements.find((requirement) => requirement.id === openRequirementId);
-    if (Page && openRequirement) {
+    const shownRequirement = result.requirements.find((requirement) => requirement.id === openRequirementId);
+    if (Page && shownRequirement) {
       return (
         <Page
-          requirement={openRequirement}
+          requirement={shownRequirement}
           result={result}
           state={state}
           onChange={handleChange}
-          onBack={() => setOpenRequirementId(null)}
+          onBack={closeRequirement}
         />
       );
     }
@@ -130,7 +131,7 @@ export default function App() {
         state={state}
         result={result}
         availablePageIds={Object.keys(requirementPages)}
-        onOpenRequirement={setOpenRequirementId}
+        onOpenRequirement={openRequirement}
         onImport={handleImport}
       />
     );
