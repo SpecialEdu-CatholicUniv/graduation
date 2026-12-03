@@ -434,13 +434,13 @@ test("기본이수 판정: 항목이 7개를 넘는 학과도 6과목(18학점)�
 
 // ---------- 요건 제목 ----------
 
-test("복수전공(직업교육) 제2전공 요건의 제목에 학과 이름이 들어간다", () => {
+test("복수전공(직업교육) 제2전공 요건의 제목도 표시과목을 적는다", () => {
   const withDepartment = evaluateGraduation(createInitialState(2026, "double-vocational", "역사"));
   const requirement = withDepartment.requirements.find((item) => item.id === "secondMajor");
-  assert.equal(requirement.title, "제2전공 (국사학과 확인)");
+  assert.equal(requirement.title, "제2전공 (표시과목: 역사)");
 
   const withoutDepartment = evaluateGraduation(createInitialState(2026, "double-vocational"));
-  assert.equal(withoutDepartment.requirements.find((item) => item.id === "secondMajor").title, "제2전공 이수 (학과 확인)");
+  assert.equal(withoutDepartment.requirements.find((item) => item.id === "secondMajor").title, "제2전공");
 });
 
 test("부전공·특수 2전공의 제2전공 요건 제목에 표시과목(없으면 이수 자격)이 들어간다", () => {
