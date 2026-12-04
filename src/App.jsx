@@ -58,8 +58,7 @@ export default function App() {
 
   const [isAskingHome, setIsAskingHome] = useState(false); // "처음으로" 확인 창
 
-  const isStarted = hasReadIntro && state !== null;
-  const { route, navigate, isExitHintShown } = useAppRoute({ confirmExit: isStarted });
+  const { route, navigate } = useAppRoute();
 
   // 학생 입력이 바뀔 때만 졸업 요건을 다시 판정한다. (처음 시작 전에는 null)
   const result = useMemo(() => (state === null ? null : evaluateGraduation(state)), [state]);
@@ -201,11 +200,6 @@ export default function App() {
         </div>
       )}
       {renderScreen()}
-      {isExitHintShown && (
-        <p className="exit-hint no-print" role="status">
-          한 번 더 누르면 나가요
-        </p>
-      )}
     </>
   );
 }

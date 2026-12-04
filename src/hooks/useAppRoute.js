@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { turnPage } from "./pageTurn.js";
 import { historyStack, nextHistoryStep, parseHash, routeDepth } from "../logic/routes.js";
 
@@ -7,22 +7,20 @@ import { historyStack, nextHistoryStep, parseHash, routeDepth } from "../logic/r
 // 뒤로가기를 처리하면서 새로 쌓으면 모바일 브라우저가 그 기록을 건너뛰어 사이트를 벗어날 수 있다.
 //   창이 열려 있으면 → 맨 위의 창을 닫는다
 //   메뉴 화면이면   → 현황으로
-//   현황이면        → "한 번 더 누르면 나가요" 안내. 그 시간 안에 한 번 더 누르면 벗어난다
-//   설정 화면이면   → 첫 화면으로
+//   현황·설정이면   → 첫 화면으로
+//   첫 화면이면     → 사이트를 벗어난다
 
-const EXIT_WAIT_MS = 2000; // "한 번 더 누르면 나가요" 안내를 기다리는 시간
 const openModals = []; // 열려 있는 창들의 닫기 함수 (뒤에 있을수록 위에 뜬 창)
 
 let currentRoute = "home"; // 지금 있어야 할 경로
-let isMoving = false; // 코드가 부른 history.go/forward가 끝나기를 기다리는 중
-let exitTimer = null; // 나가기 안내가 보이는 동안의 타이머
+let isMoving = false; // 코드가 부른 history.go가 끝나기를 기다리는 중
 
 // 지금 방문 기록에 적어 둔 칸 목록. 앱이 쌓은 기록이 아니면 null
 const savedStack = () => window.history.state?.stack ?? null;
 
 // 방문 기록을 지금 화면과 열린 창에 맞춘다.
 function syncHistory() {
-  if (isMoving || exitTimer !== null) return;
+  if (isMoving) return;
   const desired = historyStack(currentRoute, openModals.length);
   const write = (method, stack) => {
     const screen = stack.filter((name) => name !== "modal").at(-1);
@@ -60,18 +58,12 @@ export function useCloseOnBack(closeRef) {
 }
 
 // 앱 전체에서 한 번만 쓴다.
-// - confirmExit: 현황에서 뒤로가기를 두 번 눌러야 벗어나게 할지 (입력을 시작한 뒤)
-// - 반환: route(지금 경로), navigate(경로, 함께 할 일), isExitHintShown(나가기 안내 표시 여부)
-export function useAppRoute({ confirmExit }) {
+// - 반환: route(지금 경로), navigate(경로, 함께 할 일)
+export function useAppRoute() {
   const [route, setRoute] = useState(() => {
     currentRoute = savedStack()?.filter((name) => name !== "modal").at(-1) ?? parseHash(window.location.hash);
     return currentRoute;
   });
-  const [isExitHintShown, setIsExitHintShown] = useState(false);
-
-  // popstate 처리 함수는 한 번만 등록하므로, 최신 값은 ref에서 읽는다.
-  const confirmExitRef = useRef(confirmExit);
-  confirmExitRef.current = confirmExit;
 
   // 화면을 옮긴다. 깊은 화면으로 가면 다음 장, 얕은 화면으로 가면 이전 장처럼 넘긴다.
   // - before: 화면을 바꾸면서 함께 할 일 (선택)
@@ -97,16 +89,6 @@ export function useAppRoute({ confirmExit }) {
     window.history.scrollRestoration = "manual";
     scheduleSync();
 
-    // 나가기 안내를 끝내고, 벗어나지 않았으면 현황의 기록으로 다시 앞으로 간다.
-    function endExitWait() {
-      if (exitTimer === null) return;
-      clearTimeout(exitTimer);
-      exitTimer = null;
-      setIsExitHintShown(false);
-      isMoving = true;
-      window.history.forward();
-    }
-
     function handlePopState() {
       // 코드가 부른 이동이 끝난 경우: 남은 차이를 마저 맞춘다.
       if (isMoving) {
@@ -124,25 +106,14 @@ export function useAppRoute({ confirmExit }) {
         if (next === currentRoute) return; // 창이 사라지면 useCloseOnBack이 기록을 맞춘다
       }
 
-      // 현황에서 뒤로가기: 화면은 그대로 두고 안내만 보여준다.
-      if (confirmExitRef.current && stack && next === "home" && currentRoute === "checklist") {
-        setIsExitHintShown(true);
-        exitTimer = setTimeout(endExitWait, EXIT_WAIT_MS);
-        return;
-      }
-
       show(next);
       scheduleSync();
     }
 
     window.addEventListener("popstate", handlePopState);
-    window.addEventListener("click", endExitWait, true); // 안내 중에 화면을 누르면 계속 쓰는 것으로 본다
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-      window.removeEventListener("click", endExitWait, true);
-    };
-    // show는 ref와 모듈 값만 읽으므로 처음 한 번만 등록해도 된다.
+    return () => window.removeEventListener("popstate", handlePopState);
+    // show는 모듈 값만 읽으므로 처음 한 번만 등록해도 된다.
   }, []);
 
-  return { route, navigate, isExitHintShown };
+  return { route, navigate };
 }

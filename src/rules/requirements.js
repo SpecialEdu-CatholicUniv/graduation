@@ -155,6 +155,7 @@ export const GRADUATION_INFO_URL = "https://sped.catholic.ac.kr/sped/course/acad
 // ---------- 학과 사무실 연락처 (시작 안내 페이지에 표시) ----------
 // 출처: 학과 졸업사정 자가체크 리스트(시트). 바뀌면 여기만 고치면 된다.
 export const departmentContact = {
+  address: "경기도 부천시 원미구 지봉로43 가톨릭대학교 성심교정 마리아관 210호 특수교육과",
   email: "dpt4610@catholic.ac.kr",
   phone: "02-2164-4490",
 };

@@ -1,14 +1,16 @@
+import { useState } from "react";
 import { GRADUATION_INFO_URL, departmentContact } from "../rules/requirements.js";
 import { getTrack } from "../logic/utils.js";
 import BrandHeader from "./BrandHeader.jsx";
+import ConfirmModal from "./ConfirmModal.jsx";
 
 // 링크로 접속하면 항상 맨 처음에 보이는 안내 화면.
 // 이 페이지가 참고용이라는 점과, 정확한 내용은 홈페이지·학과 조교에게 확인해야 한다는 점을 먼저 알린다.
 // - savedState: 이 브라우저에 저장된 이전 입력 (없으면 null). 있으면 "이어서 하기" 버튼을 함께 보여준다.
-// - onStart: 시작(또는 이어서 하기) 버튼
+// - onStart: 시작 버튼, 또는 "이어서 하기" 확인 창에서 "확인"을 눌렀을 때
 // - onStartFresh: 저장된 입력이 있을 때의 "새로 시작하기" 버튼
 export default function IntroScreen({ savedState, onStart, onStartFresh }) {
-  const savedLabel = savedState ? `${savedState.admissionYear}학번 · ${getTrack(savedState.trackId).label}` : "";
+  const [isAskingContinue, setIsAskingContinue] = useState(false); // "이어서 하기" 확인 창
 
   return (
     <main className="screen">
@@ -35,19 +37,45 @@ export default function IntroScreen({ savedState, onStart, onStartFresh }) {
         </ul>
 
         <p className="help">
-          학과 사무실 {departmentContact.phone} · {departmentContact.email}
+          <strong>학과 사무실</strong> {departmentContact.address}
+          <br />
+          <strong>E-mail</strong> {departmentContact.email}
+          <br />
+          <strong>☎</strong> {departmentContact.phone}
         </p>
       </section>
 
       {savedState ? (
         <div className="button-row">
           <button className="button secondary" onClick={onStartFresh}>새로 시작하기</button>
-          <button className="button primary" onClick={onStart}>이어서 하기 ({savedLabel})</button>
+          <button className="button primary" onClick={() => setIsAskingContinue(true)}>이어서 하기</button>
         </div>
       ) : (
         <div className="button-row">
           <button className="button primary" onClick={onStart}>확인했어요, 시작하기</button>
         </div>
+      )}
+
+      {/* 어떤 저장 내용으로 이어지는지 알려주고 넘어간다. */}
+      {isAskingContinue && (
+        <ConfirmModal
+          message="저장된 내용으로 진행합니다."
+          yesLabel="확인"
+          noLabel="취소"
+          onYes={onStart}
+          onNo={() => setIsAskingContinue(false)}
+        >
+          <dl className="saved-summary">
+            <div>
+              <dt>입학연도</dt>
+              <dd>{savedState.admissionYear}학번</dd>
+            </div>
+            <div>
+              <dt>이수유형</dt>
+              <dd>{getTrack(savedState.trackId).label}</dd>
+            </div>
+          </dl>
+        </ConfirmModal>
       )}
     </main>
   );

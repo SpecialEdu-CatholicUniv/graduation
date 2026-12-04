@@ -660,22 +660,6 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .menu-icon { display: grid; place-content: center; flex: none; width: 36px; height: 36px; color: var(--color-primary); background: var(--color-primary-soft); border-radius: 50%; }
 .file-button input { display: none; }
 
-/* ---------- 뒤로가기 안내: 화면 아래에 잠깐 떴다 사라진다 ---------- */
-.exit-hint {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  z-index: 50;
-  transform: translateX(-50%);
-  padding: 10px 18px;
-  font-size: 0.9rem;
-  white-space: nowrap;
-  color: var(--color-bg);
-  background: var(--color-text);
-  border-radius: 999px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-}
-
 /* ---------- 화면 전환: 책장을 넘기듯 옆으로 밀린다 (hooks/pageTurn.js) ----------
    바뀌는 동안에만 html[data-turn]이 붙는다. 상단 바는 따로 이름을 주어 제자리에 둔다. */
 html[data-turn] .topbar { view-transition-name: topbar; }
@@ -793,6 +777,13 @@ html[data-turn="backward"]::view-transition-new(root) { animation-name: page-in-
 .modal-note { display: block; margin-top: 12px; font-size: 0.86rem; line-height: 1.6; color: var(--color-muted); }
 /* 버튼이 없는 안내 창은 위아래 여백을 맞춘다 */
 .modal:not(:has(.modal-footer)) .modal-message { padding-bottom: 14px; }
+
+/* ---------- "이어서 하기" 확인 창: 왼쪽 정렬. 안내 문장은 작게, 저장된 값은 크게 보여준다 ---------- */
+.modal:has(.saved-summary) .modal-message { padding: 22px 0 14px; font-size: 0.92rem; color: var(--color-muted); text-align: left; border-bottom: 1px solid var(--color-border); }
+.saved-summary { display: grid; gap: 12px; margin: 0; padding-top: 16px; }
+.saved-summary div { display: grid; grid-template-columns: 5.4em 1fr; align-items: baseline; gap: 12px; }
+.saved-summary dt { font-size: 0.85rem; color: var(--color-muted); }
+.saved-summary dd { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.5; letter-spacing: -0.01em; }
 
 .print-only { display: none; }
 .print-section h2 { margin: 18px 0 10px; font-size: 1.1rem; }

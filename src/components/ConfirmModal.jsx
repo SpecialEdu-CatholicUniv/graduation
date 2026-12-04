@@ -5,7 +5,8 @@ import ModalMessage, { plainText } from "./ModalMessage.jsx";
 // - message: 질문 (\n으로 줄을 나누고, 강조할 말은 **로 감싼다), note: 덧붙이는 설명 (선택)
 // - yesLabel, noLabel: 버튼 문구
 // - onYes, onNo: 버튼을 눌렀을 때. 창은 부모가 없앤다.
-export default function ConfirmModal({ message, note, yesLabel = "네, 확실합니다", noLabel = "아니오", onYes, onNo }) {
+// - children: 질문 아래에 함께 보여줄 내용 (선택)
+export default function ConfirmModal({ message, note, yesLabel = "네, 확실합니다", noLabel = "아니오", onYes, onNo, children }) {
   return (
     <Modal
       title={plainText(message)}
@@ -24,6 +25,7 @@ export default function ConfirmModal({ message, note, yesLabel = "네, 확실합
       }
     >
       <ModalMessage text={message} note={note} />
+      {children}
     </Modal>
   );
 }
