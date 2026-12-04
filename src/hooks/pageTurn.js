@@ -15,6 +15,8 @@ export function turnPage(direction, update) {
   // 브라우저가 바뀐 화면을 찍을 수 있도록 flushSync로 바로 다시 그린다.
   const transition = document.startViewTransition(() => flushSync(update));
   // 연달아 눌러 앞의 효과가 취소돼도, 마지막 효과가 끝났을 때만 표시를 지운다.
+  // 화면을 연달아 바꿔 효과가 건너뛰어지는 것은 정상이라 오류로 남기지 않는다.
+  transition.ready.catch(() => {});
   turnPage.latest = transition;
   transition.finished.finally(() => {
     if (turnPage.latest === transition) delete root.dataset.turn;

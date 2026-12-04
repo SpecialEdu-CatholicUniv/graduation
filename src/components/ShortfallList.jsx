@@ -1,6 +1,6 @@
 import { splitShortfall } from "../logic/summary.js";
 
-// 아직 이수하지 못한 요건마다 "제목줄 + 부족한 내용" 박스를 보여준다. ("아직 남은 일" 창과 인쇄 화면에서 함께 쓴다)
+// 아직 이수하지 못한 요건마다 "제목줄 + 부족한 내용" 박스를 보여준다. ("아직 남은 일" 화면과 인쇄 화면에서 함께 쓴다)
 // - items: [{ id, title, lines }] (lines: describeShortfalls의 문장 목록)
 export default function ShortfallList({ items }) {
   return (

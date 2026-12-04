@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icon.jsx";
-import { useCloseOnBack } from "../hooks/useBackButton.js";
+import { useCloseOnBack } from "../hooks/useAppRoute.js";
 
 // 닫힐 때 fade 시간 (여는 효과는 index.css의 modal-fade-in)
 const FADE_OUT_MS = 180;

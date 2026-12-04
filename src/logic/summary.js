@@ -126,6 +126,17 @@ export function describeShortfalls(requirement) {
   return lines.filter(Boolean);
 }
 
+// 아직 이수하지 못한 요건과 그 이유. ("아직 남은 일" 화면과 인쇄에서 쓴다)
+export function listUnfinished(requirements, usesJobEducation) {
+  return requirements
+    .filter((requirement) => !requirement.completed)
+    .map((requirement) => ({
+      id: requirement.id,
+      title: requirement.id === "subjectArea" && usesJobEducation ? "직업교육" : requirement.title,
+      lines: describeShortfalls(requirement),
+    }));
+}
+
 // 부족한 점 문장을 화면에서 읽기 좋게 나눈다.
 //  - "교직이론 12학점"      → { label: "교직이론", amount: "12학점" }  (모자란 양)
 //  - "필수: 과목A, 과목B"   → { label: "필수", courses: ["과목A", "과목B"] }

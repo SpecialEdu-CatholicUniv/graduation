@@ -80,7 +80,8 @@ src/
 | 입력 모델 | `logic/studentState.js` |
 | 화면 문구 | `logic/summary.js` (요약·남은 일), `logic/overview.js` (체크 내역) |
 | 저장 | `storage/studentStorage.js` (입력·백업 파일), `sessionState.js` (보던 화면) |
-| 모바일 동작 | `hooks/useBackButton.js`, `hooks/pageTurn.js` |
+| 모바일 동작 | `hooks/pageTurn.js` |
+| 화면 주소·뒤로가기 | `logic/routes.js` (`#/checklist` 같은 경로), `hooks/useAppRoute.js` |
 
 ## 5. 로컬에서 실행하기
 

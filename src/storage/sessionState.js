@@ -6,7 +6,8 @@
 // → 링크로 접속 = 항상 맨 처음 화면 / 새로고침 = 현재 화면과 입력 유지
 //
 // 학생이 입력한 내용(졸업 요건 체크)은 여기에 저장하지 않고, studentStorage.js(localStorage)에 따로 저장한다.
-// 저장하는 것: { introRead: 안내 화면을 읽었는지, openRequirementId: 열어 둔 요건 체크 화면 }
+// 저장하는 것: { introRead: 안내 화면을 읽었는지, keptAdmissionYear: "처음으로" 때 남긴 입학연도 }
+// 지금 보던 화면은 주소(#/…)에 남는다.
 // ============================================================
 
 const SESSION_KEY = "graduation-session";

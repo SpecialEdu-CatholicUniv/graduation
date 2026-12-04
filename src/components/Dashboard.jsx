@@ -1,13 +1,11 @@
-import { useState } from "react";
 import logo from "../assets/favicon.png";
-import { describeShortfalls } from "../logic/summary.js";
+import { listUnfinished } from "../logic/summary.js";
 import { getTrack } from "../logic/utils.js";
 import { countRequirements } from "../rules/requirements.js";
 import BackupPanel from "./BackupPanel.jsx";
 import CourseOverview from "./CourseOverview.jsx";
 import Icon from "./Icon.jsx";
 import ImportFileButton from "./ImportFileButton.jsx";
-import Modal from "./Modal.jsx";
 import RequirementList from "./RequirementList.jsx";
 import ShortfallList from "./ShortfallList.jsx";
 
@@ -16,20 +14,12 @@ import ShortfallList from "./ShortfallList.jsx";
 // - result: evaluateGraduation 의 판정 결과
 // - availablePageIds: 체크 화면이 준비된 요건 id 목록 (준비된 요건만 눌러서 들어갈 수 있다)
 // - onOpenRequirement(id): 요건을 눌렀을 때
+// - onOpenReport(route): "결과 확인" 메뉴를 눌렀을 때 ("remaining" | "course-overview")
 // - onImport(newState): 백업 파일에서 불러온 입력을 적용
-export default function Dashboard({ state, result, availablePageIds, onOpenRequirement, onImport }) {
+export default function Dashboard({ state, result, availablePageIds, onOpenRequirement, onOpenReport, onImport }) {
   const track = getTrack(state.trackId);
-  const [openDialog, setOpenDialog] = useState(null); // 열린 창: "remaining"(아직 남은 일) | "overview"(체크한 과목) | null
   const totalCount = result.requirements.length;
-
-  // 아직 이수하지 못한 요건과 그 이유
-  const unfinished = result.requirements
-    .filter((requirement) => !requirement.completed)
-    .map((requirement) => ({
-      id: requirement.id,
-      title: requirement.id === "subjectArea" && track.usesJobEducation ? "직업교육" : requirement.title,
-      lines: describeShortfalls(requirement),
-    }));
+  const unfinished = listUnfinished(result.requirements, track.usesJobEducation);
 
   // 이수 여부와 상관없이 계속 알려야 하는 경고 (예: 마지막 학기에 받는 마약류 검사)
   const reminders = countRequirements.filter((rule) => rule.warning && (state.counts[rule.id] ?? 0) < rule.requiredCount);
@@ -83,56 +73,26 @@ export default function Dashboard({ state, result, availablePageIds, onOpenRequi
 
       <RequirementList requirements={result.requirements} availablePageIds={availablePageIds} onOpen={onOpenRequirement} />
 
-      {/* 아직 남은 일 / 체크한 과목은 줄을 누르면 창으로 보여준다. (인쇄할 때는 아래 print-only 내용이 출력된다) */}
+      {/* 아직 남은 일 / 체크한 과목은 줄을 누르면 각각의 화면으로 이동한다. (인쇄할 때는 아래 print-only 내용이 출력된다) */}
       <section className="card panel no-print">
         <div className="panel-head">
           <h2>결과 확인</h2>
         </div>
         <div className="menu-list">
           {unfinished.length > 0 && (
-            <button type="button" className="menu-row" onClick={() => setOpenDialog("remaining")}>
+            <button type="button" className="menu-row" onClick={() => onOpenReport("remaining")}>
               <span className="menu-icon"><Icon name="list" size={18} /></span>
               아직 남은 일 보기
             </button>
           )}
-          <button type="button" className="menu-row" onClick={() => setOpenDialog("overview")}>
+          <button type="button" className="menu-row" onClick={() => onOpenReport("course-overview")}>
             <span className="menu-icon"><Icon name="checklist" size={18} /></span>
             체크한 과목 한눈에 보기
           </button>
         </div>
       </section>
 
-      {openDialog === "remaining" && (
-        <Modal
-          title="아직 남은 일"
-          className="modal-pink modal-report"
-          onClose={() => setOpenDialog(null)}
-          footer={
-            <button type="button" className="button primary" onClick={() => setOpenDialog(null)}>
-              닫기
-            </button>
-          }
-        >
-          <ShortfallList items={unfinished} />
-        </Modal>
-      )}
-
-      {openDialog === "overview" && (
-        <Modal
-          title="체크한 과목 한눈에 보기"
-          className="modal-pink modal-report"
-          onClose={() => setOpenDialog(null)}
-          footer={
-            <button type="button" className="button primary" onClick={() => setOpenDialog(null)}>
-              닫기
-            </button>
-          }
-        >
-          <CourseOverview state={state} result={result} />
-        </Modal>
-      )}
-
-      {/* 인쇄 전용: 화면에서는 숨기고, 인쇄/PDF 저장할 때만 보여서 창으로 보던 내용이 함께 출력된다 */}
+      {/* 인쇄 전용: 화면에서는 숨기고, 인쇄/PDF 저장할 때만 보여서 "결과 확인" 화면의 내용이 함께 출력된다 */}
       <div className="print-only">
         {unfinished.length > 0 && (
           <section className="print-section">

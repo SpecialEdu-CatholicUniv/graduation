@@ -711,9 +711,7 @@ html[data-turn="backward"]::view-transition-new(root) { animation-name: page-in-
   .pill.home-button { width: 34px; padding: 0; }
   .pill { padding: 0 12px; }
 
-  /* 모달은 휴대폰에서 아래에서 올라오는 시트처럼 화면 아래쪽에 붙인다 */
-  .modal-backdrop { align-items: flex-end; padding: 0; }
-  .modal { max-width: none; max-height: 85vh; border-radius: 18px 18px 0 0; }
+  /* 모달은 PC처럼 화면 가운데에 뜨고, 아래 버튼만 가로로 꽉 채운다 */
   .modal-footer .button { flex: 1; }
 
   /* 과목 추가 줄: 좁은 화면에서도 학점 +/- 와 추가 버튼이 한 줄에서 균형 있게 놓인다 */
@@ -762,7 +760,7 @@ html[data-turn="backward"]::view-transition-new(root) { animation-name: page-in-
   .topbar, .page-toolbar, .button-row, .no-print { display: none !important; }
   .card { break-inside: avoid; }
   /* 화면에서 접어 둔 "체크한 과목" 내역도 인쇄할 때는 모두 펼친다 */
-  /* 창으로 보던 "아직 남은 일"·"체크한 과목" 내용은 인쇄할 때 아래에 모두 출력한다 */
+  /* "아직 남은 일"·"체크한 과목" 내용은 인쇄할 때 아래에 모두 출력한다 */
   .print-only { display: block !important; }
 }
 
